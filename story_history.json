@@ -1,18 +1,6 @@
 {
   "entries": [
     {
-      "topic_id": "cta-bugun-basvur",
-      "pillar": "cta_kampanya",
-      "format": "story",
-      "headline": "Bugün Başvurunuzu Başlatın",
-      "headlines": [
-        "Bugün Başvurunuzu Başlatın"
-      ],
-      "fingerprint": "cta-bugun-basvur::bugün başvurunuzu başlatın",
-      "photos": [],
-      "published_at": "2026-10-20T12:34:22+00:00"
-    },
-    {
       "topic_id": "sss-dkr-nedir",
       "pillar": "sss",
       "format": "story",
@@ -359,6 +347,18 @@
       "fingerprint": "kep-cevre-dostu::çevre dostu ofisler için kep çözümleri",
       "photos": [],
       "published_at": "2026-11-27T17:16:42+00:00"
+    },
+    {
+      "topic_id": "sss-kadikoy-uskudar",
+      "pillar": "sss",
+      "format": "story",
+      "headline": "Üsküdar ve Kadıköy'den Başvuru Yapabilir misiniz?",
+      "headlines": [
+        "Üsküdar ve Kadıköy'den Başvuru Yapabilir misiniz?"
+      ],
+      "fingerprint": "sss-kadikoy-uskudar::üsküdar ve kadıköy den başvuru yapabilir misiniz",
+      "photos": [],
+      "published_at": "2026-11-28T16:01:43+00:00"
     }
   ]
 }
