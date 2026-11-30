@@ -1,18 +1,6 @@
 {
   "entries": [
     {
-      "topic_id": "konum-randevu",
-      "pillar": "konum_guven",
-      "format": "story",
-      "headline": "Randevu Alarak Beklemeden Başvurunuzu Tamamlayın",
-      "headlines": [
-        "Randevu Alarak Beklemeden Başvurunuzu Tamamlayın"
-      ],
-      "fingerprint": "konum-randevu::randevu alarak beklemeden başvurunuzu tamamlayın",
-      "photos": [],
-      "published_at": "2026-10-22T12:49:21+00:00"
-    },
-    {
       "topic_id": "kep-izlenebilirlik",
       "pillar": "kep_bilgi",
       "format": "story",
@@ -359,6 +347,18 @@
       "fingerprint": "eimza-evrak-maliyeti::e imza ile evrak maliyetlerini azaltın",
       "photos": [],
       "published_at": "2026-11-29T16:03:21+00:00"
+    },
+    {
+      "topic_id": "kep-kesin-delil",
+      "pillar": "kep_bilgi",
+      "format": "story",
+      "headline": "KEP Yazışmaları Mahkemelerde Kesin Delil Statüsündedir",
+      "headlines": [
+        "KEP Yazışmaları Mahkemelerde Kesin Delil Statüsündedir"
+      ],
+      "fingerprint": "kep-kesin-delil::kep yazışmaları mahkemelerde kesin delil statüsündedir",
+      "photos": [],
+      "published_at": "2026-11-30T19:59:49+00:00"
     }
   ]
 }
