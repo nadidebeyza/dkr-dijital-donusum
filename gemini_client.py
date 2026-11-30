@@ -95,7 +95,7 @@ def topics_by_id() -> dict[str, dict[str, Any]]:
 
 
 PROMPT_TEMPLATE = """
-You write daily Instagram content for "{brand}", an authorized TÜRKKEP application center in Acıbadem, Üsküdar (Istanbul, Anatolian side).
+You write daily Instagram content for "{brand}", a TÜRKKEP application center in Acıbadem, Üsküdar (Istanbul, Anatolian side).
 
 Goals: attract customers (drive calls, DMs, applications) and inform them about KEP, e-imza, the application process, renewal and corporate solutions.
 Audience: company owners, accountants, lawyers, sole proprietors and individuals who need e-imza in Üsküdar, Acıbadem, Kadıköy, Ataşehir.
@@ -127,7 +127,7 @@ Rules:
    headline uses Turkish title case: capitalise every word except "ve, ile, veya, da, de, ki" and the question particle "mi/mı/mu/mü"; keep acronyms (KEP, TÜRKKEP, DKR). Example: "KEP ile Standart E-Posta Arasındaki Fark". subline uses sentence case. Never ALL CAPS.
 2. caption: Turkish, 2-5 short paragraphs, informative, ends with a call to action (call, DM, or visit). Do NOT include address, phone, hours or website — they are appended automatically.
 3. NEVER invent prices, fees, durations, discounts, campaigns, percentages, legal claims or guarantees. Use numbers ONLY if they appear in the business facts. Never write "TL", "%", "ücretsiz", "indirim", "kampanya" or "fiyat".
-4. Do not speak on behalf of TÜRKKEP; no official announcements.
+4. Do not speak on behalf of TÜRKKEP; no official announcements. Never call the business "yetkili" (authorized) and never claim leadership or superiority ("lider", "güven kurumu", "en iyi", "bir numaralı"). Never promise setup or application speed such as "dakikalar içinde". Never name BTK, BİM or any other public authority or regulation body.
 5. Only mention the services listed in the facts.
 6. visual + image_prompt (English): pick the visual type that best fits each slide and vary it — do not show people on every slide or every day. The scene must be composed only for this format's frame ({frame}). Never describe a scene meant for the other format, and never reuse a scene from recently published stories or posts.
    - "people": eye-catching, emotional real-world photo, e.g. a Turkish accountant smiling at her desk, a lawyer relaxed after finishing work on a laptop, a young entrepreneur on the phone in a bright café-office, a small business owner shaking hands. Describe the person, action, emotion, setting, light and camera angle; laptop and phone screens face away from the camera.
@@ -364,7 +364,7 @@ def select_plan(
     Run produce(rejection_note) until a clean plan appears.
 
     Falls back to the first plan that only broke the pillar cooldown; never returns
-    an exact repeat or a plan with fabricated claims.
+    an exact repeat or a plan with fabricated claims or banned wording.
     """
     attempts = retries or config.duplicate_retries()
     facts = facts_text()
@@ -466,7 +466,7 @@ def offline_plan(
             )
         cover = Slide(
             headline=title_case(_clip_words(topic["headline"], config.HEADLINE_MAX_WORDS)),
-            subline="KEP ve e-imza için yetkili başvuru merkezi",
+            subline="KEP ve e-imza için TÜRKKEP başvuru merkezi",
             image_prompt=scene,
         )
         slides = [cover]

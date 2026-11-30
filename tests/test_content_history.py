@@ -70,6 +70,46 @@ def test_near_duplicate_headline_across_formats_is_rejected():
     assert ch.check_plan(post, [], FACTS, cooldown=0, other_history=[story]).exact_repeat
 
 
+def test_shared_carousel_cta_is_not_a_duplicate():
+    first = ContentPlan(
+        topic_id="kep-nedir",
+        pillar="kep_bilgi",
+        format="carousel",
+        slides=[Slide(headline="KEP nedir?"), Slide(headline="Başvuru İçin Bize Ulaşın")],
+        caption="KEP ile resmi yazışmalarınız yasal güvence altında. Bize DM atın.",
+    )
+    second = ContentPlan(
+        topic_id="eimza-nedir",
+        pillar="eimza_bilgi",
+        format="carousel",
+        slides=[Slide(headline="E-imza nedir?"), Slide(headline="Başvuru İçin Bize Ulaşın")],
+        caption="E-imza ıslak imza ile aynı geçerliliğe sahiptir. Bize DM atın.",
+    )
+    assert not ch.is_exact_repeat(second, [entry(first)])
+
+
+def test_repeated_middle_slide_is_still_a_duplicate():
+    first = ContentPlan(
+        topic_id="kep-nedir",
+        pillar="kep_bilgi",
+        format="carousel",
+        slides=[Slide(headline="KEP nedir?"), Slide(headline="Mahkemede kesin delil")],
+        caption="KEP ile resmi yazışmalarınız yasal güvence altında. Bize DM atın.",
+    )
+    second = make_plan(topic_id="kep-delil", headline="Mahkemede kesin delil")
+    assert ch.is_exact_repeat(second, [entry(first)])
+
+
+def test_square_only_cloudflare_model_is_replaced():
+    from image_gen import CLOUDFLARE_DEFAULT_MODEL, resolve_cloudflare_model
+
+    assert CLOUDFLARE_DEFAULT_MODEL.endswith("flux-2-dev")
+    assert resolve_cloudflare_model("@cf/black-forest-labs/flux-1-schnell") == CLOUDFLARE_DEFAULT_MODEL
+    assert resolve_cloudflare_model("@cf/black-forest-labs/flux-2-klein-4b") == CLOUDFLARE_DEFAULT_MODEL
+    assert resolve_cloudflare_model("") == CLOUDFLARE_DEFAULT_MODEL
+    assert resolve_cloudflare_model(CLOUDFLARE_DEFAULT_MODEL) == CLOUDFLARE_DEFAULT_MODEL
+
+
 def test_same_pillar_on_the_other_format_is_allowed():
     story = entry(make_plan(topic_id="kep-nedir", headline="KEP nedir?"))
     post = make_plan(topic_id="kep-delil", headline="Mahkemede kesin delil")
@@ -157,7 +197,7 @@ def test_select_plan_passes_rejection_note():
         ("Islak İmzayla Aynı Geçerlilik", "Islak imzayla aynı geçerlilik"),
         ("e-imzanız E-DEVLET ile uyumlu", "E-imzanız e-Devlet ile uyumlu"),
         ("acıbadem'deyiz. hemen ARAYIN!", "Acıbadem'deyiz. Hemen arayın!"),
-        ("türkkep YETKİLİ başvuru merkezi", "TÜRKKEP yetkili başvuru merkezi"),
+        ("türkkep KEP ADRESİ başvurusu", "TÜRKKEP KEP adresi başvurusu"),
         ("işletmeniz için KEP", "İşletmeniz için KEP"),
         ("DKR TÜRKKEP BAŞVURU MERKEZİ kimdir?", "DKR TÜRKKEP Başvuru Merkezi kimdir?"),
     ],
@@ -272,3 +312,50 @@ def test_visual_types_choose_matching_style():
     assert normalize_plan(data, "post").slides[0].visual == "digital"
     data["slides"][0]["visual"] = "cartoon"
     assert normalize_plan(data, "post").slides[0].visual == "people"
+
+
+@pytest.mark.parametrize(
+    "caption",
+    [
+        "KEP adresinizin kurulumunu dakikalar içinde gerçekleştiriyoruz.",
+        "TÜRKKEP yetkili başvuru merkezi olarak hizmetinizdeyiz.",
+        "Türkiye'nin lider güven kurumu ile çalışın.",
+        "BİM, Ulaştırma ve Elektronik Haberleşme Kurumu mevzuatına uygun süreç.",
+        "BTK onaylı başvuru.",
+    ],
+)
+def test_banned_compliance_wording_is_rejected(caption):
+    verdict = ch.check_plan(make_plan(caption=caption), [], FACTS, cooldown=0)
+    assert verdict.banned, caption
+    assert not verdict.clean
+
+
+def test_banned_wording_in_headline_or_subline_is_rejected():
+    plan = ContentPlan(
+        topic_id="kep-nedir",
+        pillar="kep_bilgi",
+        format="single",
+        slides=[Slide(headline="Yetkili TÜRKKEP Başvuru Merkezi", subline="Kurulum dakikalar içinde")],
+        caption="KEP ile resmi yazışmalarınız yasal güvence altında. Bize DM atın.",
+    )
+    assert len(ch.check_plan(plan, [], FACTS, cooldown=0).banned) == 2
+
+
+def test_compliant_wording_is_allowed():
+    assert ch.find_banned_phrases(
+        "DKR TÜRKKEP Başvuru Merkezi olarak KEP ve e-imza başvurunuzda yanınızdayız.",
+        "Kurumsal başvuruda yetkilendirme yazısı gerekir.",
+        "KEP ile günler süren süreçler saniyeler sürer.",
+    ) == []
+
+
+def test_source_files_carry_no_banned_wording():
+    import json
+
+    from config import BUSINESS_FACTS_PATH, TOPICS_PATH
+    from gemini_client import CTA_HEADLINE
+
+    facts = json.loads(BUSINESS_FACTS_PATH.read_text(encoding="utf-8"))
+    facts.pop("forbidden", None)
+    assert ch.find_banned_phrases(json.dumps(facts, ensure_ascii=False)) == []
+    assert ch.find_banned_phrases(TOPICS_PATH.read_text(encoding="utf-8"), CTA_HEADLINE) == []

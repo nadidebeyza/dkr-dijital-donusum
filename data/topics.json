@@ -47,7 +47,7 @@
 
     {"topic_id": "konum-acibademdeyiz", "pillar": "konum_guven", "description": "Acıbadem'deyiz: ofis konumu ve kolay ulaşım.", "format": "story", "headline": "Acıbadem'deyiz", "photo_tags": ["bina", "tabela"]},
     {"topic_id": "konum-calisma-saatleri", "pillar": "konum_guven", "description": "Çalışma saatleri ve randevu.", "format": "story", "headline": "Hafta içi hizmetinizdeyiz", "photo_tags": ["ofis"]},
-    {"topic_id": "konum-yetkili-merkez", "pillar": "konum_guven", "description": "Yetkili TÜRKKEP başvuru merkezi vurgusu.", "format": "single", "headline": "Yetkili TÜRKKEP başvuru merkezi", "photo_tags": ["tabela", "ofis"]},
+    {"topic_id": "konum-turkkep-basvuru-merkezi", "pillar": "konum_guven", "description": "Acıbadem'deki TÜRKKEP başvuru merkezi: yüz yüze ve uzaktan başvuru.", "format": "single", "headline": "Acıbadem'de TÜRKKEP başvuru merkezi", "photo_tags": ["tabela", "ofis"]},
     {"topic_id": "konum-anadolu-yakasi", "pillar": "konum_guven", "description": "Anadolu Yakası'nın birçok noktasından kolay ulaşım.", "format": "single", "headline": "Anadolu Yakası'na yakınız", "photo_tags": ["ulasim", "bina"]},
     {"topic_id": "konum-randevu", "pillar": "konum_guven", "description": "Randevu alarak beklemeden başvuru.", "format": "story", "headline": "Randevu alın, beklemeyin", "photo_tags": ["telefon", "ofis"]},
 

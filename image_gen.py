@@ -83,11 +83,10 @@ def frame_instruction(size: tuple[int, int]) -> str:
 def build_image_prompt(scene: str, visual: str | None = None, size: tuple[int, int] | None = None) -> str:
     style = normalize_visual(visual)
     scene = scene.strip() or DEFAULT_SCENES[style]
-    parts = [scene, VISUAL_STYLES[style], IMAGE_PROMPT_BANS]
+    parts = [frame_instruction(size)] if size is not None else []
+    parts.extend((scene, VISUAL_STYLES[style], IMAGE_PROMPT_BANS))
     if style == "people" or any(word in scene.lower() for word in PEOPLE_WORDS):
         parts.append(PEOPLE_RULE)
-    if size is not None:
-        parts.append(frame_instruction(size))
     return ", ".join(parts)
 
 
@@ -245,10 +244,25 @@ def generate_ai_image(scene: str, size: tuple[int, int], visual: str | None = No
         return None
 
 
-CLOUDFLARE_DEFAULT_MODEL = "@cf/black-forest-labs/flux-1-schnell"
+# Full FLUX.2 model: native width/height and a full step count. Klein 4B is a 4-step draft.
+CLOUDFLARE_DEFAULT_MODEL = "@cf/black-forest-labs/flux-2-dev"
+FLUX2_DEV_STEPS = 25
+_DRAFT_MODELS = ("flux-1-schnell", "flux-2-klein-4b")
 CLOUDFLARE_PROMPT_LIMIT = 2048
 CLOUDFLARE_ATTEMPTS = 3
 CLOUDFLARE_RETRY_SECONDS = 6
+
+
+def resolve_cloudflare_model(configured: str) -> str:
+    """Keep a full-detail model. Draft or square-only settings use FLUX.2 dev."""
+    model = configured.strip() or CLOUDFLARE_DEFAULT_MODEL
+    if any(marker in model.lower() for marker in _DRAFT_MODELS):
+        print(
+            f"Note: '{model}' renders a fast draft — "
+            f"using {CLOUDFLARE_DEFAULT_MODEL} for a detailed image at this frame size."
+        )
+        return CLOUDFLARE_DEFAULT_MODEL
+    return model
 
 
 def generate_cloudflare_image(
@@ -259,19 +273,17 @@ def generate_cloudflare_image(
     token = config.env("CLOUDFLARE_API_TOKEN")
     if not account or not token:
         return None
-    model = config.env("CLOUDFLARE_IMAGE_MODEL", CLOUDFLARE_DEFAULT_MODEL)
+    model = resolve_cloudflare_model(config.env("CLOUDFLARE_IMAGE_MODEL", CLOUDFLARE_DEFAULT_MODEL))
     prompt = build_image_prompt(scene, visual, size)[:CLOUDFLARE_PROMPT_LIMIT]
     width, height = generation_size(size)
     for attempt in range(1, CLOUDFLARE_ATTEMPTS + 1):
         image, error = _cloudflare_request(account, token, model, prompt, width, height)
-        accepted = accept_frame(image, size, "Cloudflare")
-        if accepted is not None:
-            return accepted
-        if image is not None:
-            error = "wrong aspect ratio"
-        print(f"Warning: Cloudflare image attempt {attempt}/{CLOUDFLARE_ATTEMPTS} failed — {error}")
-        if attempt < CLOUDFLARE_ATTEMPTS:
-            time.sleep(CLOUDFLARE_RETRY_SECONDS * attempt)
+        if image is None:
+            print(f"Warning: Cloudflare image attempt {attempt}/{CLOUDFLARE_ATTEMPTS} failed — {error}")
+            if attempt < CLOUDFLARE_ATTEMPTS:
+                time.sleep(CLOUDFLARE_RETRY_SECONDS * attempt)
+            continue
+        return accept_frame(image, size, "Cloudflare")
     return None
 
 
@@ -282,14 +294,17 @@ def _cloudflare_request(
     try:
         if "flux-2" in model:
             # FLUX.2 requires multipart and honors width/height (256–1920).
+            fields = {
+                "prompt": (None, prompt),
+                "width": (None, str(width)),
+                "height": (None, str(height)),
+            }
+            if model.endswith("flux-2-dev"):
+                fields["steps"] = (None, str(FLUX2_DEV_STEPS))
             response = requests.post(
                 url,
                 headers={"Authorization": f"Bearer {token}"},
-                files={
-                    "prompt": (None, prompt),
-                    "width": (None, str(width)),
-                    "height": (None, str(height)),
-                },
+                files=fields,
                 timeout=120,
             )
         else:
@@ -466,18 +481,25 @@ def get_slide_image(
     visual: str | None = None,
 ) -> SlideImage:
     style = normalize_visual(visual)
-    photo = None if style == "digital" else select_photo(photo_tags, usage, exclude)
-    if photo is not None:
-        try:
-            opened = Image.open(photo).convert("RGB")
-        except OSError:
-            print(f"Warning: could not open {photo.name} — trying the next source.")
-        else:
+    skip = set(exclude or set())
+    if style != "digital":
+        while True:
+            photo = select_photo(photo_tags, usage, skip)
+            if photo is None:
+                break
+            rel = _rel(photo)
+            try:
+                opened = Image.open(photo).convert("RGB")
+            except OSError:
+                print(f"Warning: could not open {photo.name} — trying the next photo.")
+                skip.add(rel)
+                continue
             other = config.POST_SIZE if size == config.STORY_SIZE else config.STORY_SIZE
             if aspect_matches(opened, other) and not aspect_matches(opened, size):
                 print(f"Warning: {photo.name} belongs to the other format — not cropping it into this one.")
-            else:
-                return SlideImage(opened, "photo", _rel(photo))
+                skip.add(rel)
+                continue
+            return SlideImage(opened, "photo", rel)
 
     generated = generate_ai_image(scene, size, style)
     if generated is not None:

@@ -25,6 +25,16 @@ PRICE_WORDS_PATTERN = re.compile(r"\b(ücretsiz|bedava|indirim\w*|kampanya\w*|fi
 UNIT_PATTERN = re.compile(r"(saniye|dakika|saat|gün|hafta|ay|yıl|adım|kişi|personel|belge|evrak|avantaj)")
 HASHTAG_PATTERN = re.compile(r"#[\wçğıöşüÇĞİÖŞÜ]+")
 
+# Advertising-compliance bans (BTK guidance): matched on Turkish-lowercased text.
+BANNED_PHRASE_PATTERNS: tuple[tuple[re.Pattern[str], str], ...] = (
+    (re.compile(r"\byetkili\b"), "'yetkili' ifadesi"),
+    (re.compile(r"\bdakika\w*"), "dakika ile süre vaadi"),
+    (re.compile(r"\blider\w*"), "'lider' üstünlük iddiası"),
+    (re.compile(r"güven kurum\w*"), "'güven kurumu' iddiası"),
+    (re.compile(r"\ben iyi\b|\bbir numara\w*|\b1 numara\w*"), "üstünlük iddiası"),
+    (re.compile(r"\bbtk\b|\bbim\b|bilgi teknolojileri|ulaştırma|elektronik haberleşme"), "kamu kurumu adı"),
+)
+
 
 def turkish_lower(text: str) -> str:
     return text.replace("I", "ı").replace("İ", "i").lower()
@@ -158,20 +168,34 @@ def find_fabricated_claims(caption: str, facts_text: str) -> list[str]:
     return list(dict.fromkeys(problems))
 
 
+def find_banned_phrases(*texts: str) -> list[str]:
+    """Return labels of compliance-banned wording found in any of the given texts."""
+    body = turkish_lower(" ".join(HASHTAG_PATTERN.sub(" ", text) for text in texts if text))
+    return [label for pattern, label in BANNED_PHRASE_PATTERNS if pattern.search(body)]
+
+
+def plan_texts(plan: Any) -> list[str]:
+    texts = [str(getattr(plan, "caption", "") or "")]
+    for slide in getattr(plan, "slides", None) or []:
+        texts.extend((getattr(slide, "headline", "") or "", getattr(slide, "subline", "") or ""))
+    return texts
+
+
 @dataclass
 class Verdict:
     exact_repeat: bool = False
     pillar_repeat: bool = False
     fabricated: list[str] = field(default_factory=list)
+    banned: list[str] = field(default_factory=list)
     reasons: list[str] = field(default_factory=list)
 
     @property
     def clean(self) -> bool:
-        return not (self.exact_repeat or self.pillar_repeat or self.fabricated)
+        return not (self.exact_repeat or self.pillar_repeat or self.fabricated or self.banned)
 
     @property
     def only_pillar_violation(self) -> bool:
-        return self.pillar_repeat and not self.exact_repeat and not self.fabricated
+        return self.pillar_repeat and not (self.exact_repeat or self.fabricated or self.banned)
 
 
 _HEADLINE_STOPWORDS = {
@@ -194,14 +218,22 @@ def headlines_too_similar(left: str, right: str) -> bool:
     return overlap >= 0.75
 
 
+# Forced onto every carousel's last slide, so it is not a unique message.
+_CTA_HEADLINE = normalize_text("Başvuru İçin Bize Ulaşın")
+
+
+def _content_headlines(headlines: Iterable[str]) -> list[str]:
+    return [headline for headline in headlines if headline.strip() and normalize_text(headline) != _CTA_HEADLINE]
+
+
 def _stored_headlines(entry: dict[str, Any]) -> list[str]:
     stored = [str(entry.get("headline", ""))]
     stored.extend(str(item) for item in entry.get("headlines") or [])
-    return [item for item in stored if item.strip()]
+    return _content_headlines(stored)
 
 
 def _headlines_conflict(plan: Any, entry: dict[str, Any], *, similar: bool) -> bool:
-    for headline in plan_headlines(plan):
+    for headline in _content_headlines(plan_headlines(plan)):
         normalized = normalize_text(headline)
         for stored in _stored_headlines(entry):
             if normalized and normalize_text(stored) == normalized:
@@ -252,6 +284,9 @@ def check_plan(
     verdict.fabricated = find_fabricated_claims(plan.caption, facts_text)
     if verdict.fabricated:
         verdict.reasons.append("caption contains unsupported claims: " + ", ".join(verdict.fabricated))
+    verdict.banned = find_banned_phrases(*plan_texts(plan))
+    if verdict.banned:
+        verdict.reasons.append("text contains banned wording: " + ", ".join(verdict.banned))
     return verdict
 
 
