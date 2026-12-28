@@ -299,8 +299,9 @@ def test_visual_types_choose_matching_style():
     place = build_image_prompt("", "place")
     assert "Üsküdar" in place and "Turkish people" not in place
 
-    people = build_image_prompt("an accountant at her desk", "bilinmeyen")
+    people = build_image_prompt("an accountant at her desk", "people")
     assert "photorealistic editorial photograph" in people and "Turkish people" in people
+    assert "still life" in build_image_prompt("a pen on a desk", "bilinmeyen")
 
     data = {
         "topic_id": "kep-nedir",
@@ -311,7 +312,7 @@ def test_visual_types_choose_matching_style():
     }
     assert normalize_plan(data, "post").slides[0].visual == "digital"
     data["slides"][0]["visual"] = "cartoon"
-    assert normalize_plan(data, "post").slides[0].visual == "people"
+    assert normalize_plan(data, "post").slides[0].visual == "still"
 
 
 @pytest.mark.parametrize(

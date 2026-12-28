@@ -33,6 +33,8 @@ BANNED_PHRASE_PATTERNS: tuple[tuple[re.Pattern[str], str], ...] = (
     (re.compile(r"güven kurum\w*"), "'güven kurumu' iddiası"),
     (re.compile(r"\ben iyi\b|\bbir numara\w*|\b1 numara\w*"), "üstünlük iddiası"),
     (re.compile(r"\bbtk\b|\bbim\b|bilgi teknolojileri|ulaştırma|elektronik haberleşme"), "kamu kurumu adı"),
+    # The office may move, so posts never send people to it. Address and location tag come from env.
+    (re.compile(r"\bacıbadem\w*|\bofisimiz\w*|\bmerkezimiz(?:e|de|deki)\b"), "ofis veya Acıbadem vurgusu"),
 )
 
 

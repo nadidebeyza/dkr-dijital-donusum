@@ -3,10 +3,10 @@
   "business": {
     "name": "DKR TÜRKKEP Başvuru Merkezi",
     "legal_entity": "DKR Sağlık Eğitim Otomotiv Ticaret ve Pazarlama Ltd. Şti.",
-    "description": "Üsküdar Acıbadem'de faaliyet gösteren TÜRKKEP başvuru merkezi. Bireysel ve kurumsal müşterilere KEP (Kayıtlı Elektronik Posta) ve Elektronik İmza çözümleri sunar.",
-    "location": "Acıbadem, Üsküdar, İstanbul Anadolu Yakası",
-    "service_area": ["Üsküdar", "Acıbadem", "Kadıköy", "Ataşehir", "İstanbul Anadolu Yakası"],
-    "visit_options": ["Ofise gelerek yüz yüze başvuru", "Uzaktan kimlik doğrulama ile başvuru"],
+    "description": "Kadıköy ve Üsküdar'da hizmet veren TÜRKKEP başvuru merkezi. Bireysel ve kurumsal müşterilere KEP (Kayıtlı Elektronik Posta) ve Elektronik İmza çözümleri sunar.",
+    "location": "Kadıköy ve Üsküdar, İstanbul Anadolu Yakası",
+    "service_area": ["Kadıköy", "Üsküdar", "Ataşehir", "İstanbul Anadolu Yakası"],
+    "visit_options": ["Uzaktan kimlik doğrulama ile başvuru", "Randevu ile yüz yüze başvuru"],
     "appointment": "Randevu için telefonla ulaşılabilir."
   },
   "services": [
@@ -81,7 +81,7 @@
   },
   "application_summary": "4 adımda kolay başvuru.",
   "application_steps": [
-    {"step": 1, "title": "Başvuru Formu", "detail": "Online veya ofisten başvuru oluşturulur."},
+    {"step": 1, "title": "Başvuru Formu", "detail": "Başvuru online oluşturulur."},
     {"step": 2, "title": "Evrak Kontrolü", "detail": "Belgeler uzman ekip tarafından incelenir."},
     {"step": 3, "title": "Onay Süreci", "detail": "Kimlik doğrulama ve sistem kayıt işlemleri yapılır."},
     {"step": 4, "title": "Teslim ve Aktivasyon", "detail": "KEP veya e-imza aktif olarak teslim edilir."}
@@ -96,12 +96,12 @@
   "remote_process": "Fotoğraflı kimlik kontrolü, canlı video görüşmesi ve mobil doğrulama adımlarıyla uzaktan başvuru yapılabilir. Evraklar dijital ortamda paylaşılır, güvenli kanal üzerinden onaylanır ve aktivasyon tamamlanır.",
   "regulation": "KEP ve e-imza süreçleri ilgili mevzuata uygun şekilde tamamlanır.",
   "faq": [
-    {"q": "DKR TÜRKKEP Başvuru Merkezi nedir?", "a": "Üsküdar Acıbadem'de hizmet veren TÜRKKEP başvuru merkezidir. KEP ve e-imza başvurusu, yenileme, kurumsal çözümler ve teknik destek sunar."},
+    {"q": "DKR TÜRKKEP Başvuru Merkezi nedir?", "a": "Kadıköy ve Üsküdar'da hizmet veren TÜRKKEP başvuru merkezidir. KEP ve e-imza başvurusu, yenileme, kurumsal çözümler ve teknik destek sunar."},
     {"q": "Kurumsal başvuruda hangi belgeler gerekir?", "a": "Ticaret sicil gazetesi, imza sirküleri, noter tasdikli vekalet, yetkilendirme yazısı gibi kurumsal evraklar; talep durumunda personel listesi ve iletişim bilgileri."},
     {"q": "E-imza yerine KEP kullanabilir miyiz?", "a": "İkisinin farklı görevleri vardır: e-imza belgenin kim tarafından imzalandığını kanıtlar, KEP ise belgenin teslim ve iletimini güvenli kılar. İkisi birlikte kullanılır."},
     {"q": "Uzaktan işlemler nasıl yürütülüyor?", "a": "Fotoğraflı kimlik kontrolü, canlı video görüşmesi ve mobil doğrulama ile uzaktan başvuru yapılabilir."},
-    {"q": "Acıbadem'de KEP ve e-imza başvurusu nereden yapılır?", "a": "DKR TÜRKKEP Başvuru Merkezi, Acıbadem'deki ofisinde yüz yüze veya uzaktan başvuru alır."},
-    {"q": "Üsküdar ve Kadıköy'den e-imza başvurusu yapabilir miyim?", "a": "Evet. Merkeze gelerek veya uzaktan kimlik doğrulama ile tamamlanabilir. Anadolu Yakası'nın birçok noktasından kolay ulaşım vardır."},
+    {"q": "Kadıköy ve Üsküdar'da KEP ve e-imza başvurusu nasıl yapılır?", "a": "DKR TÜRKKEP Başvuru Merkezi uzaktan veya randevu ile yüz yüze başvuru alır."},
+    {"q": "Üsküdar ve Kadıköy'den e-imza başvurusu yapabilir miyim?", "a": "Evet. Uzaktan kimlik doğrulama ile veya randevu alarak tamamlanabilir."},
     {"q": "Destek ve yenileme süreçleri nasıl işliyor?", "a": "Başvurudan sonra 7/24 teknik destek sağlanır; sertifika yenileme, iptal, kayıt takipleri ve raporlama talepleri merkez tarafından yönetilir."}
   ],
   "forbidden": [

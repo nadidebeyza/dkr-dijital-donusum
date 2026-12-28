@@ -6,6 +6,7 @@ import base64
 import io
 import json
 import math
+import re
 import time
 from dataclasses import dataclass
 from functools import lru_cache
@@ -30,14 +31,22 @@ VISUAL_STYLES = {
         "vertical composition, main subject in the upper two thirds"
     ),
     "place": (
-        "photorealistic travel photograph of Istanbul's Asian side (Üsküdar, Acıbadem, Bosphorus), "
-        "golden hour light, vivid but natural colors, vertical composition, main subject in the upper two thirds"
+        "photorealistic travel photograph of Istanbul's Asian side (Kadıköy, Üsküdar, Bosphorus), "
+        "authentic old Istanbul architecture, no skyscrapers, no people in the foreground, soft golden hour light, "
+        "refined natural colors, calm sky in the upper left corner, vertical composition, "
+        "main subject in the upper two thirds"
+    ),
+    "still": (
+        "minimalist editorial still life photograph, no people, few carefully placed objects, soft window light and "
+        "long gentle shadows, cream, warm wood and deep navy palette with one small red accent, generous empty space, "
+        "magazine quality, vertical composition, main subject in the upper two thirds"
     ),
 }
-DEFAULT_VISUAL = "people"
+DEFAULT_VISUAL = "still"
 DEFAULT_SCENES = {
     "people": "a Turkish business owner smiling while working on a laptop in a bright modern office",
     "digital": "a glowing digital envelope sealed with a shield and padlock floating above a laptop",
+    "still": "a fountain pen and a sealed envelope on a pale stone desk beside a closed navy laptop",
     "place": "the Üsküdar waterfront and Maiden's Tower at golden hour with the Bosphorus behind",
 }
 IMAGE_PROMPT_BANS = (
@@ -50,8 +59,11 @@ PEOPLE_RULE = (
 )
 PEOPLE_WORDS = (
     "person", "people", "man", "woman", "hand", "hands", "team", "employee", "customer", "colleague",
-    "accountant", "lawyer", "owner", "entrepreneur", "manager", "staff", "client", "couple", "her ", "his ",
+    "accountant", "lawyer", "owner", "entrepreneur", "manager", "staff", "client", "couple", "her", "his",
+    "women", "men", "teacher", "mother", "father",
 )
+PEOPLE_PATTERN = re.compile(r"\b(?:" + "|".join(PEOPLE_WORDS) + r")\b")
+NO_PEOPLE_PATTERN = re.compile(r"\bno people\b")
 IMAGE_MODEL_PREFERENCE = ("flash-image", "image", "imagen")
 
 
@@ -85,7 +97,7 @@ def build_image_prompt(scene: str, visual: str | None = None, size: tuple[int, i
     scene = scene.strip() or DEFAULT_SCENES[style]
     parts = [frame_instruction(size)] if size is not None else []
     parts.extend((scene, VISUAL_STYLES[style], IMAGE_PROMPT_BANS))
-    if style == "people" or any(word in scene.lower() for word in PEOPLE_WORDS):
+    if style == "people" or PEOPLE_PATTERN.search(NO_PEOPLE_PATTERN.sub("", scene.lower())):
         parts.append(PEOPLE_RULE)
     return ", ".join(parts)
 
@@ -481,7 +493,7 @@ def drawn_background(name: str, size: tuple[int, int]) -> Image.Image:
     draw = ImageDraw.Draw(image)
     for y in range(height):
         draw.line([(0, y), (width, y)], fill=_lerp(top, bottom, y / height))
-    mask = _crescent_star_mask(size, width * 0.95, (width / 2, height * 0.36))
+    mask = _crescent_star_mask(size, width * 0.95, (width / 2, height * (0.4 if height / width > 1.5 else 0.38)))
     if not flag:
         mask = mask.point(lambda value: int(value * 0.55))
     return Image.composite(Image.new("RGB", size, (255, 255, 255)), image, mask)

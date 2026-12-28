@@ -63,7 +63,7 @@ def test_caption_has_at_most_five_hashtags():
     item = plan()
     item.hashtags = ["#malimüşavir", "#kep", "#yenişirket", "#fazla"]
     tags = [word for word in compose_caption(item).split() if word.startswith("#")]
-    assert tags == ["#malimüşavir", "#yenişirket", "#kep", "#eimza", "#üsküdar"]
+    assert tags == ["#malimüşavir", "#kep", "#eimza", "#kadıköy", "#üsküdar"]
 
 
 def test_story_and_post_address_different_readers():
@@ -100,3 +100,45 @@ def test_every_topic_headline_fits_and_the_offline_plan_works(kind):
     for topic in gc.load_topics():
         canvas.check_text_fits(gc.title_case(topic["headline"]), "", size)
     assert gc.offline_plan(kind, history=[], other_history=[]).slides
+
+
+def test_people_are_optional():
+    slides = [gc.Slide("Birinci Kısa Başlık", visual="people"), gc.Slide("İkinci Kısa Başlık", visual="people")]
+    with pytest.raises(ValueError):
+        gc.check_complete_texts(gc.ContentPlan("kep-nedir", "kep_bilgi", "carousel", slides, GOOD_CAPTION), "post")
+    week = [gc.visual_focus_for("post", date(2027, 1, day)) for day in range(1, 8)]
+    assert week.count("people") == 1
+
+
+def test_object_scenes_do_not_ask_for_people():
+    still = image_gen.build_image_prompt("a leather notebook on a romantic wooden desk, no people", "still")
+    assert "Turkish people" not in still and "no people" in still
+    assert "Turkish people" in image_gen.build_image_prompt("a teacher in a classroom", "place")
+
+
+@pytest.mark.parametrize("text", ["Acıbadem'deki ofisimize bekleriz.", "Merkezimize gelin.", "Acıbadem'deyiz."])
+def test_the_office_is_never_promoted(text):
+    from content_history import find_banned_phrases
+
+    assert find_banned_phrases(text)
+    assert not find_banned_phrases("Kadıköy ve Üsküdar'daki muhasebe ofisleri için uzaktan başvuru.")
+
+
+@pytest.mark.parametrize("role", ["cover", "story"])
+def test_logo_is_on_every_image(role):
+    size = config.STORY_SIZE if role == "story" else config.POST_SIZE
+    dark = Image.new("RGB", size, (10, 10, 10))
+    rendered = canvas.render_slide(dark, size, canvas.SlideText("Kısa Bir Başlık", role=role))
+    margin = int(size[0] * config.EDGE_MARGIN_RATIO)
+    top = int(size[1] * config.STORY_TOP_ZONE_RATIO) if role == "story" else 0
+    assert rendered.size == size
+    assert rendered.getpixel((margin + 60, top + 8)) == (255, 255, 255)
+
+
+def test_accepted_texts_always_render_on_a_carousel_cover():
+    image = Image.new("RGB", config.POST_SIZE)
+    for topic in gc.load_topics():
+        headline = gc.title_case(topic["headline"])
+        for subline in ("", "Gönderim ve teslim zamanını resmi olarak kaydeder, süreci sizin için kolaylaştırır."):
+            canvas.check_text_fits(headline, subline, config.POST_SIZE)
+            canvas.render_slide(image, config.POST_SIZE, canvas.SlideText(headline, subline, role="cover", swipe=True))

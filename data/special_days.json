@@ -12,14 +12,14 @@
       "post": {"headline": "Mutlu Yıllar", "subline": "Yeni yıl size sağlık, huzur ve bol kazanç getirsin.", "background": "", "scene": "elegant navy and gold new year scene, soft golden bokeh lights and fine sparkles above the Bosphorus at night"},
       "story": {"headline": "Yeni Yılınız Kutlu Olsun", "subline": "İşlerinizin yolunda gittiği güzel bir yıl dileriz.", "background": "", "scene": "tall view of colorful fireworks over the Bosphorus and Maiden's Tower at night, reflections on the water"},
       "caption": "Yeni bir yıl, yeni başlangıçlar demek.\n\nGeçtiğimiz yıl bize güvenen tüm müşterilerimize teşekkür ederiz. Yeni yılın size ve sevdiklerinize sağlık, huzur ve bereket getirmesini dileriz.\n\nMutlu yıllar!",
-      "hashtags": ["#mutluyıllar", "#yeniyıl", "#üsküdar", "#acıbadem"]
+      "hashtags": ["#mutluyıllar", "#yeniyıl", "#üsküdar", "#kadıköy"]
     },
     {
       "id": "ramazan-baslangici", "date": "table:ramazan_baslangici", "type": "kutlama",
       "post": {"headline": "Hayırlı Ramazanlar", "subline": "Sofralarınız bereketli, gönlünüz huzurlu olsun.", "background": "", "scene": "a glowing ornate brass lantern on a wooden table with dates and a glass of water, warm evening light"},
       "story": {"headline": "Hoş Geldin Ramazan", "subline": "Birlik ve bereket dolu bir ay dileriz.", "background": "", "scene": "tall view of Istanbul mosque silhouettes and minarets under a thin crescent moon at dusk, deep blue sky"},
       "caption": "Hoş geldin Ramazan.\n\nPaylaşmanın, sabrın ve bereketin ayı olan Ramazan'ın hepimize huzur getirmesini dileriz.\n\nHayırlı Ramazanlar.",
-      "hashtags": ["#ramazan", "#hayırlıramazanlar", "#üsküdar", "#acıbadem"]
+      "hashtags": ["#ramazan", "#hayırlıramazanlar", "#üsküdar", "#kadıköy"]
     },
     {
       "id": "muhasebeciler-gunu", "date": "03-01", "type": "meslek",
@@ -40,7 +40,7 @@
       "post": {"headline": "Ramazan Bayramınız Mübarek Olsun", "subline": "Sevdiklerinizle birlikte huzurlu bir bayram dileriz.", "background": "", "scene": "an elegant crystal bowl of colorful wrapped candies and Turkish coffee cups on a festive table, warm light"},
       "story": {"headline": "İyi Bayramlar", "subline": "Kapınız misafirsiz, sofranız bereketsiz kalmasın.", "background": "", "scene": "tall view of the Üsküdar waterfront with a mosque silhouette at a golden sunrise, calm Bosphorus"},
       "caption": "Bayram; büyüklerin elini öpmek, küçükleri sevindirmek ve aynı sofrada buluşmaktır.\n\nSizin ve ailenizin Ramazan Bayramı'nı en içten dileklerimizle kutlarız.\n\nİyi bayramlar!",
-      "hashtags": ["#ramazanbayramı", "#iyibayramlar", "#üsküdar", "#acıbadem"]
+      "hashtags": ["#ramazanbayramı", "#iyibayramlar", "#üsküdar", "#kadıköy"]
     },
     {
       "id": "canakkale-zaferi", "date": "03-18", "type": "anma",
@@ -66,7 +66,7 @@
     {
       "id": "1-mayis", "date": "05-01", "type": "kutlama",
       "post": {"headline": "1 Mayıs Kutlu Olsun", "subline": "Emek ve Dayanışma Günü", "background": "", "scene": "a bunch of fresh red carnations on a wooden workbench, warm morning light"},
-      "story": {"headline": "Emeğin Bayramı Kutlu Olsun", "subline": "Alın teriyle üreten herkese teşekkürler.", "background": "", "scene": "tall view of a bright spring morning in a leafy Acıbadem street with blooming redbud trees, no people"},
+      "story": {"headline": "Emeğin Bayramı Kutlu Olsun", "subline": "Alın teriyle üreten herkese teşekkürler.", "background": "", "scene": "tall view of a bright spring morning in a leafy street in Moda, Kadıköy with blooming redbud trees, no people"},
       "caption": "Üreten, taşıyan, inşa eden, iyileştiren ve öğreten herkesin emeğine teşekkürler.\n\n1 Mayıs Emek ve Dayanışma Günü kutlu olsun.",
       "hashtags": ["#1mayıs", "#emekvedayanışmagünü", "#üsküdar"]
     },
@@ -82,7 +82,7 @@
       "post": {"headline": "Kurban Bayramınız Mübarek Olsun", "subline": "Paylaştıkça çoğalan bir bayram dileriz.", "background": "", "scene": "Turkish delight and coffee served on an ornate copper tray, warm festive light"},
       "story": {"headline": "İyi Bayramlar", "subline": "Aileniz ve sevdiklerinizle huzur dolu günler dileriz.", "background": "", "scene": "tall view of the Bosphorus at sunrise with a mosque silhouette and seagulls, golden sky"},
       "caption": "Paylaşmanın ve dayanışmanın bayramı geldi.\n\nSizin ve sevdiklerinizin Kurban Bayramı'nı kutlar; sağlık, huzur ve bereket dileriz.\n\nİyi bayramlar!",
-      "hashtags": ["#kurbanbayramı", "#iyibayramlar", "#üsküdar", "#acıbadem"]
+      "hashtags": ["#kurbanbayramı", "#iyibayramlar", "#üsküdar", "#kadıköy"]
     },
     {
       "id": "19-mayis", "date": "05-19", "type": "kutlama",
