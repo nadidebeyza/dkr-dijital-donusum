@@ -259,6 +259,20 @@
       "fingerprint": "kep-kullanim-alanlari::kep adresinizi nerelerde kullanabilirsiniz",
       "photos": [],
       "published_at": "2026-12-28T11:25:35+00:00"
+    },
+    {
+      "topic_id": "cta-sirket-kurulumu",
+      "pillar": "cta_kampanya",
+      "format": "carousel",
+      "headline": "Yeni Şirket Kurdunuz mu?",
+      "headlines": [
+        "Yeni Şirket Kurdunuz mu?",
+        "Resmi Adresiniz ve İmzalarınız Hazır Olsun",
+        "Başvuru İçin Bize Ulaşın"
+      ],
+      "fingerprint": "cta-sirket-kurulumu::yeni şirket kurdunuz mu",
+      "photos": [],
+      "published_at": "2026-12-28T11:44:45+00:00"
     }
   ]
 }
