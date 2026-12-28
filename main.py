@@ -139,6 +139,9 @@ def render_plan(plan: ContentPlan, kind: Kind, out_dir: Path) -> tuple[list[Path
     for slide, symbol in zip(plan.slides, symbols):
         if slide.background:
             source = SlideImage(drawn_background(slide.background, size), "drawn")
+        elif any(earlier.source == DRAWN_SCENE for earlier in sources):
+            # The whole post will be drawn, so asking the AI again only costs time and quota.
+            source = SlideImage(draw_scene(size, slide.place, symbol), DRAWN_SCENE)
         else:
             source = get_slide_image(
                 scene=slide.image_prompt or topic.get("description", ""),
