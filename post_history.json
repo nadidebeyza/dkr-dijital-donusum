@@ -244,6 +244,21 @@
       "fingerprint": "kurumsal-yenileme-takibi::yenileme takip hizmeti ile süreleri kaçırmayın",
       "photos": [],
       "published_at": "2026-11-28T21:39:51+00:00"
+    },
+    {
+      "topic_id": "kep-kullanim-alanlari",
+      "pillar": "kep_bilgi",
+      "format": "carousel",
+      "headline": "KEP Adresinizi Nerelerde Kullanabilirsiniz?",
+      "headlines": [
+        "KEP Adresinizi Nerelerde Kullanabilirsiniz?",
+        "İhtarname ve İhbar Gönderimleri",
+        "Sözleşme ve Mutabakat Süreçleri",
+        "Başvuru İçin Bize Ulaşın"
+      ],
+      "fingerprint": "kep-kullanim-alanlari::kep adresinizi nerelerde kullanabilirsiniz",
+      "photos": [],
+      "published_at": "2026-12-28T11:25:35+00:00"
     }
   ]
 }
