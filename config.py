@@ -20,8 +20,11 @@ POST_SIZE = (1080, 1350)
 STORY_SIZE = (1080, 1920)
 
 EDGE_MARGIN_RATIO = 0.065
-HEADLINE_FONT_RATIO = 0.06
-SUBLINE_FONT_RATIO = 0.03
+# One type scale, as a share of the width. A story is read on a full screen, so it is slightly larger.
+TYPE_SCALE = {
+    "post": {"headline": 0.075, "subline": 0.0375, "contact": 0.031, "gap_subline": 0.026, "gap_button": 0.036, "gap_contact": 0.03},
+    "story": {"headline": 0.084, "subline": 0.041, "contact": 0.034, "gap_subline": 0.042, "gap_button": 0.056, "gap_contact": 0.036},
+}
 STORY_SAFE_ZONE_RATIO = 0.15
 STORY_TOP_ZONE_RATIO = 0.13  # Instagram draws the profile bar above this.
 LOGO_PATH = ASSETS_DIR / "logos" / "dkr.png"
