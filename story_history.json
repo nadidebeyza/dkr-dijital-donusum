@@ -1,18 +1,6 @@
 {
   "entries": [
     {
-      "topic_id": "eimza-guvenli-dogrulama",
-      "pillar": "eimza_bilgi",
-      "format": "story",
-      "headline": "E-İmza ile Güvenli Doğrulama Sistemi",
-      "headlines": [
-        "E-İmza ile Güvenli Doğrulama Sistemi"
-      ],
-      "fingerprint": "eimza-guvenli-dogrulama::e imza ile güvenli doğrulama sistemi",
-      "photos": [],
-      "published_at": "2026-10-24T11:54:38+00:00"
-    },
-    {
       "topic_id": "sss-kep-zorunlu-mu",
       "pillar": "sss",
       "format": "story",
@@ -359,6 +347,18 @@
       "fingerprint": "konum-acibademdeyiz::acıbadem de güvenli ve hızlı başvuru",
       "photos": [],
       "published_at": "2026-12-02T04:03:16+00:00"
+    },
+    {
+      "topic_id": "cta-bugun-basvur",
+      "pillar": "cta_kampanya",
+      "format": "story",
+      "headline": "İmza Bekleyen Sözleşmeler Masada mı Kaldı?",
+      "headlines": [
+        "İmza Bekleyen Sözleşmeler Masada mı Kaldı?"
+      ],
+      "fingerprint": "cta-bugun-basvur::imza bekleyen sözleşmeler masada mı kaldı",
+      "photos": [],
+      "published_at": "2026-12-28T11:23:17+00:00"
     }
   ]
 }
