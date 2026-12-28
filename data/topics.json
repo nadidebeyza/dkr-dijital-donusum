@@ -25,7 +25,6 @@
     {"topic_id": "basvuru-4-adim", "pillar": "basvuru_sureci", "description": "4 adımda başvuru: form, evrak kontrolü, onay, teslim ve aktivasyon.", "format": "carousel", "headline": "4 adımda kolay başvuru", "photo_tags": ["masa", "ofis"]},
     {"topic_id": "basvuru-kurumsal-belgeler", "pillar": "basvuru_sureci", "description": "Kurumsal başvuruda gereken belgeler.", "format": "carousel", "headline": "Kurumsal başvuruda gerekli belgeler", "photo_tags": ["belge", "masa"]},
     {"topic_id": "basvuru-uzaktan", "pillar": "basvuru_sureci", "description": "Fotoğraflı kimlik kontrolü, video görüşme ve mobil doğrulama ile uzaktan başvuru.", "format": "carousel", "headline": "Ofise gelmeden başvurun", "photo_tags": ["telefon", "bilgisayar"]},
-    {"topic_id": "basvuru-yuz-yuze", "pillar": "basvuru_sureci", "description": "Acıbadem ofisinde yüz yüze başvuru.", "format": "single", "headline": "Yüz yüze başvuru Acıbadem'de", "photo_tags": ["ofis", "tabela"]},
     {"topic_id": "basvuru-yenileme-hatirlatma", "pillar": "basvuru_sureci", "description": "E-imza sertifika yenileme hatırlatması.", "format": "story", "headline": "E-imzanızın süresini kontrol edin", "photo_tags": ["imza", "masa"]},
     {"topic_id": "basvuru-evrak-kontrolu", "pillar": "basvuru_sureci", "description": "Belgelerin uzman ekip tarafından incelenmesi.", "format": "single", "headline": "Evraklarınızı uzman ekip inceler", "photo_tags": ["belge", "ekip"]},
     {"topic_id": "basvuru-aktivasyon", "pillar": "basvuru_sureci", "description": "KEP veya e-imzanın aktif olarak teslim edilmesi.", "format": "story", "headline": "Teslim ve aktivasyon bizden", "photo_tags": ["bilgisayar"]},
@@ -45,10 +44,10 @@
     {"topic_id": "sss-destek-yenileme", "pillar": "sss", "description": "Sık sorulan: Destek ve yenileme süreçleri nasıl işliyor?", "format": "single", "headline": "Yenileme ve destek nasıl işler?", "photo_tags": ["masa"]},
     {"topic_id": "sss-dkr-nedir", "pillar": "sss", "description": "Sık sorulan: DKR TÜRKKEP Başvuru Merkezi nedir?", "format": "story", "headline": "DKR TÜRKKEP Başvuru Merkezi kimdir?", "photo_tags": ["ofis", "tabela"]},
 
-    {"topic_id": "konum-acibademdeyiz", "pillar": "konum_guven", "description": "Acıbadem'deyiz: ofis konumu ve kolay ulaşım.", "format": "story", "headline": "Acıbadem'deyiz", "photo_tags": ["bina", "tabela"]},
+    {"topic_id": "konum-kadikoy", "pillar": "konum_guven", "description": "Kadıköy'deki işletmeler, serbest çalışanlar ve bireyler için KEP ve e-imza başvurusu.", "format": "story", "headline": "Kadıköy'de KEP ve e-imza", "photo_tags": ["ulasim", "bina"]},
     {"topic_id": "konum-calisma-saatleri", "pillar": "konum_guven", "description": "Çalışma saatleri ve randevu.", "format": "story", "headline": "Hafta içi hizmetinizdeyiz", "photo_tags": ["ofis"]},
-    {"topic_id": "konum-turkkep-basvuru-merkezi", "pillar": "konum_guven", "description": "Acıbadem'deki TÜRKKEP başvuru merkezi: yüz yüze ve uzaktan başvuru.", "format": "single", "headline": "Acıbadem'de TÜRKKEP başvuru merkezi", "photo_tags": ["tabela", "ofis"]},
-    {"topic_id": "konum-anadolu-yakasi", "pillar": "konum_guven", "description": "Anadolu Yakası'nın birçok noktasından kolay ulaşım.", "format": "single", "headline": "Anadolu Yakası'na yakınız", "photo_tags": ["ulasim", "bina"]},
+    {"topic_id": "konum-uskudar", "pillar": "konum_guven", "description": "Üsküdar'daki işletmeler, serbest çalışanlar ve bireyler için KEP ve e-imza başvurusu.", "format": "single", "headline": "Üsküdar'da KEP ve e-imza", "photo_tags": ["ulasim", "bina"]},
+    {"topic_id": "konum-anadolu-yakasi", "pillar": "konum_guven", "description": "Kadıköy, Üsküdar ve çevresinden uzaktan başvuru kolaylığı.", "format": "single", "headline": "Anadolu Yakası'ndan uzaktan başvurun", "photo_tags": ["ulasim", "bina"]},
     {"topic_id": "konum-randevu", "pillar": "konum_guven", "description": "Randevu alarak beklemeden başvuru.", "format": "story", "headline": "Randevu alın, beklemeyin", "photo_tags": ["telefon", "ofis"]},
 
     {"topic_id": "cta-bugun-basvur", "pillar": "cta_kampanya", "description": "Bugün KEP veya e-imza başvurunuzu başlatın.", "format": "story", "headline": "Başvurunuzu bugün başlatın", "photo_tags": ["ofis"]},

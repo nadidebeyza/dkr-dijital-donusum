@@ -43,16 +43,16 @@ class Slide:
     headline: str
     subline: str = ""
     image_prompt: str = ""
-    visual: str = "people"
+    visual: str = "still"
     background: str = ""  # Drawn background name; empty means a photo or an AI image.
 
 
-VISUAL_TYPES = ("people", "digital", "place")
+VISUAL_TYPES = ("people", "digital", "place", "still")
 
 
 def _normalize_visual(raw: Any) -> str:
     value = str(raw or "").strip().lower()
-    return value if value in VISUAL_TYPES else "people"
+    return value if value in VISUAL_TYPES else "still"
 
 
 @dataclass
@@ -100,10 +100,10 @@ def topics_by_id() -> dict[str, dict[str, Any]]:
 
 
 PROMPT_TEMPLATE = """
-You write daily Instagram content for "{brand}", a TÜRKKEP application center in Acıbadem, Üsküdar (Istanbul, Anatolian side).
+You write daily Instagram content for "{brand}", a TÜRKKEP application center serving Kadıköy and Üsküdar (Istanbul, Anatolian side).
 
 Goal: win customers. A reader who needs KEP or e-imza should recognise their own situation, learn one useful thing, and send a DM or call.
-Today's reader: {audience}. They work or live around Üsküdar, Acıbadem, Kadıköy or Ataşehir. If the topic does not suit this reader, write for company owners.
+Today's reader: {audience}. They work or live in Kadıköy or Üsküdar. If the topic does not suit this reader, write for company owners.
 Tone: like a helpful local expert talking to one person ("siz"). Plain, warm, concrete. Visuals are photo-led with very little text.
 
 ## How to write
@@ -114,6 +114,7 @@ Tone: like a helpful local expert talking to one person ("siz"). Plain, warm, co
   Strong: "Gönderdiğiniz İhtarı Kanıtlayabilir misiniz?" / "E-İmzanızın Süresi Ne Zaman Doluyor?" / "Yeni Şirket Kurdunuz, KEP Adresiniz Hazır mı?"
 - Caption structure: (1) a first sentence under 110 characters that makes the reader stop, because Instagram hides the rest; (2) the situation and the useful information, 2-4 short sentences; (3) one clear call to action, e.g. "Hangi belgelerin gerektiğini öğrenmek için DM'den 'BELGE' yazın."
 - Vary openings and calls to action. Avoid worn-out phrases such as "dijital dünyada", "günümüzde", "hemen iletişime geçin", "dijital dönüşümün adresi".
+- When a place is useful, name Kadıköy and Üsküdar. Never mention Acıbadem, our office or a visit to it; the reader applies remotely, by DM or by phone.
 - At most two emojis in the caption, none in headline or subline.
 
 ## Business facts (the ONLY source of truth)
@@ -131,7 +132,7 @@ Return ONLY a JSON object:
   "pillar": "<that topic's pillar>",
   "format": "{format_value}",
   "slides": [
-    {{"headline": "Türkçe başlık", "subline": "", "visual": "people|digital|place", "image_prompt": "English scene description"}}
+    {{"headline": "Türkçe başlık", "subline": "", "visual": "still|digital|place|people", "image_prompt": "English scene description"}}
   ],
   "caption": "Türkçe caption",
   "hashtags": ["#kep", "#eimza"]
@@ -140,15 +141,16 @@ Return ONLY a JSON object:
 Rules:
 1. headline: Turkish, 3 to {max_words} words, a complete phrase, correct Turkish characters (ş, ğ, ı, İ, ç, ö, ü). subline: one complete Turkish sentence of at most 12 words that adds something new, ending with a period or question mark, or "".
    headline uses Turkish title case: capitalise every word except "ve, ile, veya, da, de, ki" and the question particle "mi/mı/mu/mü"; keep acronyms (KEP, TÜRKKEP, DKR). Example: "KEP ile Standart E-Posta Arasındaki Fark". subline uses sentence case. Never ALL CAPS.
-2. caption: Turkish, 2-4 short paragraphs, 300-900 characters, ends with a call to action (call, DM, or visit). Every sentence must be finished; never end with "..." or "…". No markdown, no hashtags inside the caption. Do NOT include address, phone, hours or website — they are appended automatically.
+2. caption: Turkish, 2-4 short paragraphs, 300-900 characters, ends with a call to action (call or DM). Every sentence must be finished; never end with "..." or "…". No markdown, no hashtags inside the caption. Do NOT include address, phone, hours or website — they are appended automatically.
 3. NEVER invent prices, fees, durations, discounts, campaigns, percentages, legal claims or guarantees. Use numbers ONLY if they appear in the business facts. Never write "TL", "%", "ücretsiz", "indirim", "kampanya" or "fiyat".
 4. Do not speak on behalf of TÜRKKEP; no official announcements. Never call the business "yetkili" (authorized) and never claim leadership or superiority ("lider", "güven kurumu", "en iyi", "bir numaralı"). Never promise setup or application speed such as "dakikalar içinde". Never name BTK, BİM or any other public authority or regulation body.
 5. Only mention the services listed in the facts.
-6. visual + image_prompt (English): pick the visual type that best fits each slide and vary it — do not show people on every slide or every day. The scene must be composed only for this format's frame ({frame}). Never describe a scene meant for the other format, and never reuse a scene from recently published stories or posts.
+6. visual + image_prompt (English): today's main visual type is "{visual_focus}"; use it for the first slide. People are NOT required: at most one slide may use "people", and only when a person tells the story better than an object or a place. The scene must be composed only for this format's frame ({frame}). Never describe a scene meant for the other format, and never reuse a scene from recently published stories or posts.
+   - "still": elegant still life with one clear idea, e.g. a fountain pen resting on a sealed cream envelope, a neat stack of folders tied with a navy ribbon, a desk calendar beside a coffee cup and reading glasses, a brass key on a closed laptop, an hourglass on a pale stone desk. Describe the objects, surface, light and empty space. No people, no hands.
    - "people": eye-catching, emotional real-world photo, e.g. a Turkish accountant smiling at her desk, a lawyer relaxed after finishing work on a laptop, a young entrepreneur on the phone in a bright café-office, a small business owner shaking hands. Describe the person, action, emotion, setting, light and camera angle; laptop and phone screens face away from the camera.
    - "digital": polished 3D/digital concept art about the slide's topic, e.g. a glowing digital envelope sealed with a shield (KEP), a pen drawing a light trail on a tablet (e-imza), a secure USB token on a desk with blue light, a padlock over a network of connected documents, a cloud with a shield, a smartphone with a fingerprint glow, abstract data lines flowing over an Istanbul skyline at night. Describe the object, materials, light and mood.
-   - "place": our neighbourhood on Istanbul's Asian side, e.g. Üsküdar waterfront with Maiden's Tower, Bosphorus at sunset, a leafy Acıbadem street with modern buildings, a bright office window overlooking Üsküdar. Use it mainly for location/trust topics.
-   Good mix: a carousel uses at least two different visual types; the CTA slide is "people" (a friendly consultant on the phone or welcoming a client) or "place". No text, letters, logos, documents with content or ID cards in any scene. Each slide uses a different scene.
+   - "place": our neighbourhood on Istanbul's Asian side, e.g. Üsküdar waterfront with Maiden's Tower, Bosphorus at sunset, the colorful old houses of Kuzguncuk, Haydarpaşa railway station from the sea, a ferry arriving at Kadıköy pier, the nostalgic red tram on Bahariye street, the Moda seaside path at dusk. Real places only, no invented skyscrapers.
+   Good mix: a carousel uses at least two different visual types; the CTA slide is "place" or "still". No text, letters, logos, documents with content or ID cards in any scene. Each slide uses a different scene.
 7. hashtags: exactly 2 lowercase Turkish hashtags about this topic or reader, e.g. "#malimüşavir", "#yenişirket". Do not include #kep or #eimza; they are added automatically.
 8. Story and feed post are separate products. Do NOT reuse any topic_id, headline, or message from recently published stories OR posts. Pillar cooldown applies only to this format.
 {carousel_rules}
@@ -206,6 +208,7 @@ def build_prompt(
         format_value=format_value,
         max_words=config.HEADLINE_MAX_WORDS,
         carousel_rules=carousel_rules,
+        visual_focus=visual_focus_for(kind, today or date.today()),
         audience=audience_for(kind, today or date.today()),
     )
     if rejection_note:
@@ -244,6 +247,14 @@ def audience_for(kind: Kind, day: date) -> str:
     return AUDIENCES[(day.toordinal() + (3 if kind == "story" else 0)) % len(AUDIENCES)]
 
 
+VISUAL_FOCUS = ("still", "place", "digital", "still", "place", "people", "digital")
+
+
+def visual_focus_for(kind: Kind, day: date) -> str:
+    """The main picture type of a day. People come up once a week per format."""
+    return VISUAL_FOCUS[(day.toordinal() + (1 if kind == "story" else 0)) % len(VISUAL_FOCUS)]
+
+
 def _clean_caption(text: str) -> str:
     """Instagram shows markdown signs as they are, and hashtags are added in one place only."""
     text = re.sub(r"\*\*|__|^#+\s+", "", text, flags=re.MULTILINE)
@@ -267,6 +278,8 @@ def _unfinished(text: str) -> bool:
 def check_complete_texts(plan: ContentPlan, kind: Kind) -> None:
     """Reject cut-off or overlong texts so that a new one is written. Nothing is ever clipped."""
     size = config.STORY_SIZE if kind == "story" else config.POST_SIZE
+    if sum(slide.visual == "people" for slide in plan.slides) > 1:
+        raise ValueError("more than one slide shows people; use still, digital or place for the others")
     for slide in plan.slides:
         words = len(slide.headline.split())
         if words > config.HEADLINE_MAX_WORDS:
@@ -558,7 +571,7 @@ def offline_plan(
             slides=slides,
             caption=(
                 f"{topic['description']}\n\n"
-                "KEP ve e-imza başvurularınızda Acıbadem'deki merkezimizde yüz yüze ya da uzaktan yanınızdayız.\n\n"
+                "KEP ve e-imza başvurularınızda Kadıköy ve Üsküdar'da, dilerseniz uzaktan, yanınızdayız.\n\n"
                 "Bilgi ve randevu için bize DM atın ya da arayın."
             ),
             hashtags=["#kep", "#eimza"],

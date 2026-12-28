@@ -50,7 +50,8 @@ def build_parser(description: str = "Generate and publish the daily DKR Instagra
 
 
 def contact_lines() -> list[str]:
-    return [value for value in (config.env("BUSINESS_PHONE"), config.env("BUSINESS_WEBSITE")) if value]
+    website = config.env("BUSINESS_WEBSITE").removeprefix("https://").removeprefix("http://").rstrip("/")
+    return [value for value in (config.env("BUSINESS_PHONE"), website) if value]
 
 
 def compose_caption(plan: ContentPlan) -> str:
@@ -69,8 +70,8 @@ def compose_caption(plan: ContentPlan) -> str:
     if missing:
         print("Warning: caption footer is missing " + ", ".join(missing))
 
-    # Two topic tags, the two services, then the neighbourhood.
-    topic_tags = [tag for tag in plan.hashtags if tag not in config.SERVICE_HASHTAGS][:2]
+    # One topic tag, the two services, then Kadıköy and Üsküdar.
+    topic_tags = [tag for tag in plan.hashtags if tag not in config.SERVICE_HASHTAGS + config.LOCAL_HASHTAGS][:1]
     hashtags = list(dict.fromkeys([*topic_tags, *config.SERVICE_HASHTAGS, *config.LOCAL_HASHTAGS]))
     hashtags = hashtags[: config.MAX_HASHTAGS]
     parts = [plan.caption.strip()]
@@ -134,13 +135,23 @@ def render_plan(plan: ContentPlan, kind: Kind, out_dir: Path) -> tuple[list[Path
     for index, slide in enumerate(plan.slides):
         if kind == "story":
             # A story has no caption, so the way to reach us must be on the image.
-            contact = ["Bilgi için DM'den yazın", *contact_lines()] if plan.show_contact else []
-            text = canvas.SlideText(slide.headline, slide.subline, role="story", contact_lines=contact)
+            text = canvas.SlideText(slide.headline, slide.subline, role="story")
+            if plan.show_contact:
+                text.button, text.contact_lines = "Bilgi için DM'den yazın", contact_lines()
         elif plan.format == "carousel" and index == last:
-            text = canvas.SlideText(slide.headline, "", role="cta", contact_lines=contact_lines())
+            text = canvas.SlideText(
+                slide.headline,
+                config.SERVICE_AREA_LINE,
+                role="cta",
+                contact_lines=contact_lines(),
+                button="DM'den yazın",
+            )
         else:
             text = canvas.SlideText(
-                slide.headline, slide.subline, role="cover" if index == 0 else "content"
+                slide.headline,
+                slide.subline,
+                role="cover" if index == 0 else "content",
+                swipe=plan.format == "carousel" and index == 0,
             )
 
         if slide.background:

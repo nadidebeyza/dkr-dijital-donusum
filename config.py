@@ -19,10 +19,13 @@ PHOTOS_MANIFEST_PATH = PHOTOS_DIR / "photos.json"
 POST_SIZE = (1080, 1350)
 STORY_SIZE = (1080, 1920)
 
-EDGE_MARGIN_RATIO = 0.04
+EDGE_MARGIN_RATIO = 0.065
 HEADLINE_FONT_RATIO = 0.06
 SUBLINE_FONT_RATIO = 0.03
 STORY_SAFE_ZONE_RATIO = 0.15
+STORY_TOP_ZONE_RATIO = 0.13  # Instagram draws the profile bar above this.
+LOGO_PATH = ASSETS_DIR / "logos" / "dkr.png"
+LOGO_WIDTH_RATIO = 0.2
 HEADLINE_MAX_LINES = 3
 SUBLINE_MAX_LINES = 3
 HEADLINE_MAX_WORDS = 8
@@ -37,7 +40,8 @@ FLAG_RED = (227, 10, 23)
 
 # Instagram shows at most 5 hashtags per post (since December 2025).
 MAX_HASHTAGS = 5
-LOCAL_HASHTAGS = ("#üsküdar", "#kadıköy", "#acıbadem")
+LOCAL_HASHTAGS = ("#kadıköy", "#üsküdar")
+SERVICE_AREA_LINE = "Kadıköy ve Üsküdar'da KEP ve e-imza"
 SERVICE_HASHTAGS = ("#kep", "#eimza")
 
 
