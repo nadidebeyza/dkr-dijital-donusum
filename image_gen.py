@@ -274,6 +274,17 @@ _DRAFT_MODELS = ("flux-1-schnell", "flux-2-klein-4b")
 CLOUDFLARE_PROMPT_LIMIT = 2048
 CLOUDFLARE_ATTEMPTS = 3
 CLOUDFLARE_RETRY_SECONDS = 6
+CLOUDFLARE_TIMEOUT_SECONDS = 90
+# GitHub stops the whole job after 20 minutes and then nothing is posted, so AI images get a fixed share.
+IMAGE_BUDGET_SECONDS = 360
+_image_deadline: float | None = None
+
+
+def _image_time_is_up() -> bool:
+    global _image_deadline
+    if _image_deadline is None:
+        _image_deadline = time.monotonic() + IMAGE_BUDGET_SECONDS
+    return time.monotonic() > _image_deadline
 
 
 def resolve_cloudflare_model(configured: str) -> str:
@@ -330,9 +341,9 @@ def refine_drawing(drawing: Image.Image, place: str, symbol: str) -> Image.Image
 
 
 def _is_permanent_cloudflare_error(error: str) -> bool:
-    """Asking the same model again cannot fix a rejected input or a used-up daily quota."""
+    """Asking again cannot fix a rejected input or a used-up quota, and waiting twice for a silent model costs minutes."""
     lowered = error.lower()
-    return any(marker in lowered for marker in ("bad input", "neurons", "allocation", "authentication", "no such model"))
+    return any(marker in lowered for marker in ("bad input", "neurons", "allocation", "authentication", "no such model", "timeout"))
 
 
 def generate_cloudflare_image(
@@ -353,6 +364,9 @@ def generate_cloudflare_image(
     width, height = generation_size(size)
     for model in dict.fromkeys((preferred, CLOUDFLARE_BACKUP_MODEL)):
         for attempt in range(1, CLOUDFLARE_ATTEMPTS + 1):
+            if _image_time_is_up():
+                print("Note: the time for AI images is used up.")
+                return None
             image, error = _cloudflare_request(account, token, model, prompt, width, height, reference)
             if image is not None:
                 accepted = accept_frame(image, size, "Cloudflare")
@@ -397,14 +411,14 @@ def _cloudflare_request(
                 url,
                 headers={"Authorization": f"Bearer {token}"},
                 files=fields,
-                timeout=120,
+                timeout=CLOUDFLARE_TIMEOUT_SECONDS,
             )
         else:
             response = requests.post(
                 url,
                 headers={"Authorization": f"Bearer {token}"},
                 json={"prompt": prompt, "steps": 8, "width": width, "height": height},
-                timeout=120,
+                timeout=CLOUDFLARE_TIMEOUT_SECONDS,
             )
     except requests.RequestException as exc:
         return None, type(exc).__name__

@@ -355,8 +355,12 @@ def _retry_delay_seconds(error: Exception) -> int | None:
     return None
 
 
+TEXT_TIMEOUT_SECONDS = 60
+TEXT_BUDGET_SECONDS = 360  # All attempts together; the job itself is stopped after 20 minutes.
+
+
 def _is_retryable(error: Exception) -> bool:
-    message = str(error).lower()
+    message = f"{type(error).__name__} {error}".lower()
     return any(
         token in message
         for token in (
@@ -372,6 +376,9 @@ def _is_retryable(error: Exception) -> bool:
             "not_found",
             "not found",
             "no longer available",
+            "timeout",
+            "timed out",
+            "504",
         )
     )
 
@@ -387,9 +394,14 @@ def _call_model(client, model: str, prompt: str) -> dict[str, Any]:
     return _extract_json(response.text)
 
 
-def _generate_once(client, models: list[str], prompt: str) -> dict[str, Any]:
+def _generate_once(
+    client, models: list[str], prompt: str, deadline: float = float("inf")
+) -> dict[str, Any]:
     errors: list[str] = []
     for candidate in models:
+        if time.monotonic() > deadline:
+            errors.append("the time for the text is used up")
+            break
         try:
             data = _call_model(client, candidate, prompt)
             if candidate != models[0]:
@@ -402,7 +414,7 @@ def _generate_once(client, models: list[str], prompt: str) -> dict[str, Any]:
             if not _is_retryable(exc):
                 raise
             delay = _retry_delay_seconds(exc)
-            if delay and delay <= 60:
+            if delay and delay <= 60 and time.monotonic() + delay < deadline:
                 print(f"Rate limited on {candidate}, retrying in {delay}s...")
                 time.sleep(delay)
                 try:
@@ -484,13 +496,17 @@ def generate_plan(
         raise EnvironmentError("GEMINI_API_KEY is not set.")
 
     from google import genai
+    from google.genai import types
 
     recent = history if history is not None else load_history(kind)
     other = other_history if other_history is not None else load_history(other_kind(kind))
     if recent or other:
         print(f"Avoiding {len(recent)} recent {kind} entries and {len(other)} {other_kind(kind)} entries")
 
-    client = genai.Client(api_key=key)
+    client = genai.Client(
+        api_key=key, http_options=types.HttpOptions(timeout=TEXT_TIMEOUT_SECONDS * 1000)  # Milliseconds.
+    )
+    deadline = time.monotonic() + TEXT_BUDGET_SECONDS
     models = model_chain(model)
 
     places = choose_places(CAROUSEL_MAX, recent, other)
@@ -499,7 +515,7 @@ def generate_plan(
         prompt = build_prompt(
             kind, recent, requested_format=requested_format, rejection_note=note, other_history=other, places=places
         )
-        plan = normalize_plan(_generate_once(client, models, prompt), kind, requested_format)
+        plan = normalize_plan(_generate_once(client, models, prompt, deadline), kind, requested_format)
         check_complete_texts(plan, kind)
         return assign_places(plan, places)
 
