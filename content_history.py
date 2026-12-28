@@ -107,6 +107,7 @@ def build_entry(plan: Any, photos: Iterable[str] = ()) -> dict[str, Any]:
         "headlines": headlines,
         "fingerprint": plan_fingerprint(plan),
         "photos": list(photos),
+        "places": [slide.place for slide in getattr(plan, "slides", None) or [] if getattr(slide, "place", "")],
         "published_at": datetime.now(timezone.utc).replace(microsecond=0).isoformat(),
     }
 

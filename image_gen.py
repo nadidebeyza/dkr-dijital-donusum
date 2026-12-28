@@ -33,8 +33,14 @@ VISUAL_STYLES = {
     "place": (
         "photorealistic travel photograph of Istanbul's Asian side (Kadıköy, Üsküdar, Bosphorus), "
         "authentic old Istanbul architecture, no skyscrapers, no people in the foreground, soft golden hour light, "
-        "refined natural colors, calm sky in the upper left corner, vertical composition, "
+        "refined natural colors, calm sky in the upper right corner, vertical composition, "
         "main subject in the upper two thirds"
+    ),
+    "world": (
+        "cinematic photorealistic blue hour scene with one surreal luminous object made of fine glass and light, "
+        "deep navy and teal sky, warm golden window lights, royal blue glow, one tiny red light accent, "
+        "clean uncluttered composition, no people, no skyscrapers, calm empty sky in the upper right corner, "
+        "premium film still quality, vertical composition, main subject in the upper two thirds"
     ),
     "still": (
         "minimalist editorial still life photograph, no people, few carefully placed objects, soft window light and "
@@ -42,10 +48,11 @@ VISUAL_STYLES = {
         "magazine quality, vertical composition, main subject in the upper two thirds"
     ),
 }
-DEFAULT_VISUAL = "still"
+DEFAULT_VISUAL = "world"
 DEFAULT_SCENES = {
     "people": "a Turkish business owner smiling while working on a laptop in a bright modern office",
     "digital": "a glowing digital envelope sealed with a shield and padlock floating above a laptop",
+    "world": "a large translucent glass envelope of light floating above the Üsküdar waterfront",
     "still": "a fountain pen and a sealed envelope on a pale stone desk beside a closed navy laptop",
     "place": "the Üsküdar waterfront and Maiden's Tower at golden hour with the Bosphorus behind",
 }

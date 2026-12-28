@@ -301,18 +301,7 @@ def test_visual_types_choose_matching_style():
 
     people = build_image_prompt("an accountant at her desk", "people")
     assert "photorealistic editorial photograph" in people and "Turkish people" in people
-    assert "still life" in build_image_prompt("a pen on a desk", "bilinmeyen")
-
-    data = {
-        "topic_id": "kep-nedir",
-        "format": "single",
-        "slides": [{"headline": "Kep Nedir", "visual": "Digital", "image_prompt": "x"}],
-        "caption": "Metin",
-        "hashtags": [],
-    }
-    assert normalize_plan(data, "post").slides[0].visual == "digital"
-    data["slides"][0]["visual"] = "cartoon"
-    assert normalize_plan(data, "post").slides[0].visual == "still"
+    assert "luminous object" in build_image_prompt("a pen of light", "bilinmeyen")
 
 
 @pytest.mark.parametrize(

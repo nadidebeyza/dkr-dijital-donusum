@@ -79,6 +79,20 @@ class TextOverflowError(ValueError):
     """The text cannot be shown in full. Never cut it: ask for a shorter text instead."""
 
 
+def balance_lines(text: str, font: Font, max_width: int) -> list[str]:
+    """Same number of lines with even lengths, so no single word is left on the last line."""
+    lines = wrap_text(text, font, max_width)
+    best = lines
+    width = max_width
+    while len(lines) > 1 and width > max_width * 0.5:
+        width -= max(4, max_width // 60)
+        candidate = wrap_text(text, font, width)
+        if len(candidate) != len(lines) or any(_text_width(font, line) > width for line in candidate):
+            break
+        best = candidate
+    return best
+
+
 def fit_text(text: str, load, size: int, max_width: int, max_lines: int, min_ratio: float) -> tuple[Font, list[str]]:
     """Largest font at or below size that shows the whole text."""
     minimum = int(size * min_ratio)
@@ -91,24 +105,30 @@ def fit_text(text: str, load, size: int, max_width: int, max_lines: int, min_rat
     raise TextOverflowError(f"text does not fit on the image in full: '{text}'")
 
 
-def fit_headline(text: str, height: int, max_width: int) -> tuple[Font, list[str]]:
-    size = int(min(height * config.HEADLINE_FONT_RATIO, config.POST_SIZE[0] * 0.09))  # A tall story is not wider.
-    return fit_text(text, load_bold_font, size, max_width, config.HEADLINE_MAX_LINES, 0.6)
+def type_scale(size: tuple[int, int]) -> dict[str, float]:
+    return config.TYPE_SCALE["story" if size[1] / size[0] > 1.5 else "post"]
 
 
-def fit_subline(text: str, height: int, max_width: int) -> tuple[Font, list[str]]:
-    size = int(height * config.SUBLINE_FONT_RATIO)
-    return fit_text(text, load_regular_font, size, max_width, config.SUBLINE_MAX_LINES, 0.75)
+def fit_headline(text: str, size: tuple[int, int], max_width: int) -> tuple[Font, list[str]]:
+    font_size = int(size[0] * type_scale(size)["headline"])
+    font, _ = fit_text(text, load_bold_font, font_size, max_width, config.HEADLINE_MAX_LINES, 0.7)
+    return font, balance_lines(text, font, max_width)
+
+
+def fit_subline(text: str, size: tuple[int, int], max_width: int) -> tuple[Font, list[str]]:
+    font_size = int(size[0] * type_scale(size)["subline"])
+    font, _ = fit_text(text, load_regular_font, font_size, max_width, config.SUBLINE_MAX_LINES, 0.8)
+    return font, balance_lines(text, font, max_width)
 
 
 def check_text_fits(headline: str, subline: str, size: tuple[int, int]) -> None:
     """Raise TextOverflowError when this frame cannot show both texts in full."""
-    width, height = size
+    width = size[0]
     # The narrowest case: a carousel cover, where the swipe arrow takes some room.
     max_width = width - 2 * int(width * config.EDGE_MARGIN_RATIO) - int(width * SWIPE_SPACE_RATIO)
-    fit_headline(headline, height, max_width)
+    fit_headline(headline, size, max_width)
     if subline:
-        fit_subline(subline, height, max_width)
+        fit_subline(subline, size, max_width)
 
 
 @lru_cache(maxsize=4)
@@ -136,21 +156,22 @@ def _darken(image: Image.Image, mask: Image.Image, blur: float, strength: float)
 
 
 def place_logo(image: Image.Image, margin: int, story: bool) -> Image.Image:
-    """The unmodified logo on a white label: hanging from the top edge of a post, floating on a story."""
+    """The unmodified logo on a white label, always at the top right. A story keeps it below the profile bar."""
     width, height = image.size
     logo = _logo(int(width * config.LOGO_WIDTH_RATIO))
     if logo is None:
         return image
     pad = int(width * 0.02)
     label = (logo.width + 2 * pad, logo.height + 2 * pad)
+    left = width - margin - label[0]
     top = int(height * config.STORY_TOP_ZONE_RATIO) if story else 0
     mask = _rounded_mask(label, int(width * 0.022), (story, story, True, True))
 
     shadow = Image.new("L", image.size, 0)
-    shadow.paste(mask, (margin, top + int(width * 0.006)))
+    shadow.paste(mask, (left, top + int(width * 0.006)))
     image = _darken(image, shadow, width * 0.014, 0.4)
-    image.paste((255, 255, 255), (margin, top), mask)
-    image.paste(logo, (margin + pad, top + pad), logo)
+    image.paste((255, 255, 255), (left, top), mask)
+    image.paste(logo, (left + pad, top + pad), logo)
     return image
 
 
@@ -174,6 +195,7 @@ def _draw_swipe_arrow(image: Image.Image, margin: int) -> None:
 def render_slide(background: Image.Image, size: tuple[int, int], text: SlideText) -> Image.Image:
     width, height = size
     margin = int(width * config.EDGE_MARGIN_RATIO)
+    scale = type_scale(size)
     story = text.role == "story"
     safe_bottom = height - (int(height * config.STORY_SAFE_ZONE_RATIO) if story else margin)
     max_width = width - 2 * margin
@@ -194,19 +216,19 @@ def render_slide(background: Image.Image, size: tuple[int, int], text: SlideText
             items.append((line, font, margin, y, color))
             y += line_h
 
-    head_font, head_lines = fit_headline(text.headline, height, head_width)
+    head_font, head_lines = fit_headline(text.headline, size, head_width)
     add_lines(head_lines, head_font, 0.2, WHITE)
     if text.subline:
-        sub_font, sub_lines = fit_subline(text.subline, height, sub_width)
-        y += int(width * 0.026)
-        add_lines(sub_lines, sub_font, 0.35, (232, 237, 246))
+        sub_font, sub_lines = fit_subline(text.subline, size, sub_width)
+        y += int(width * scale["gap_subline"])
+        add_lines(sub_lines, sub_font, 0.42 if story else 0.35, (232, 237, 246))
 
-    contact_size = int(width * 0.031)
+    contact_size = int(width * scale["contact"])
     button_box = None
     if text.button:
         button_font = load_bold_font(contact_size)
         button_w, button_h = _button_size(button_font, text.button)
-        y += int(width * 0.036)
+        y += int(width * scale["gap_button"])
         button_box = (margin, y, button_w, button_h)
         items.append((text.button, button_font, margin + int(button_h * 0.55), y + (button_h - _line_height(button_font)) // 2, WHITE))
         y += button_h
@@ -219,7 +241,7 @@ def render_slide(background: Image.Image, size: tuple[int, int], text: SlideText
             for line in lines:
                 font, _ = fit_text(line, load_regular_font, contact_size, max_width, 1, 0.4)
                 contact_font = min(contact_font, font, key=lambda item: item.size)
-        y += int(width * 0.03)
+        y += int(width * scale["gap_contact"])
         add_lines(lines, contact_font, 0.45, (232, 237, 246))
 
     block_top = safe_bottom - y
