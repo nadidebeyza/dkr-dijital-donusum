@@ -82,7 +82,7 @@ def test_used_up_quota_moves_to_the_backup_model(monkeypatch):
     monkeypatch.delenv("CLOUDFLARE_IMAGE_MODEL", raising=False)
     calls = []
 
-    def request(account, token, model, prompt, width, height):
+    def request(account, token, model, prompt, width, height, reference=None):
         calls.append(model)
         if model == image_gen.CLOUDFLARE_BACKUP_MODEL:
             return Image.new("RGB", (width, height)), ""
@@ -124,8 +124,11 @@ def test_logo_is_on_every_image(role):
     margin = int(size[0] * config.EDGE_MARGIN_RATIO)
     top = int(size[1] * config.STORY_TOP_ZONE_RATIO) if role == "story" else 0
     assert rendered.size == size
-    assert rendered.getpixel((size[0] - margin - 60, top + 8)) == (255, 255, 255)
-    assert rendered.getpixel((margin + 60, top + 8)) != (255, 255, 255)
+    left, right = rendered.getpixel((margin + 60, top + 8)), rendered.getpixel((size[0] - margin - 60, top + 8))
+    logo_side, other_side = (left, right) if role == "story" else (right, left)
+    assert logo_side == (255, 255, 255) and other_side != (255, 255, 255)
+    if role == "story":  # The bookmark reaches the top edge; Instagram's white profile name stays readable on it.
+        assert rendered.getpixel((margin + 60, 2)) == config.BRAND_NAVY
 
 
 def test_accepted_texts_always_render_on_a_carousel_cover():

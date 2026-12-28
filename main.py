@@ -14,13 +14,14 @@ from pathlib import Path
 from typing import Literal
 
 from dotenv import load_dotenv
-from PIL import Image, ImageOps
+from PIL import Image
 
 import canvas
 import config
 from content_history import load_history, other_kind, photo_usage_counts, photos_used_by, record_published
 from gemini_client import ContentPlan, generate_plan, offline_plan, plan_summary, topics_by_id
-from image_gen import SlideImage, aspect_matches, drawn_background, get_slide_image
+from image_gen import DRAWN_SCENE, SlideImage, drawn_background, get_slide_image
+from skyline_art import choose_object, draw_scene
 from special_days import special_plan, today_in_turkey, warn_if_dates_missing
 
 Kind = Literal["story", "post"]
@@ -130,7 +131,37 @@ def render_plan(plan: ContentPlan, kind: Kind, out_dir: Path) -> tuple[list[Path
     used: set[str] = set()
     paths: list[Path] = []
     last = len(plan.slides) - 1
-    last_real: Image.Image | None = None
+
+    symbols: list[str] = []
+    for slide in plan.slides:
+        symbols.append(choose_object(slide.headline, plan.pillar, symbols))
+    sources: list[SlideImage] = []
+    for slide, symbol in zip(plan.slides, symbols):
+        if slide.background:
+            source = SlideImage(drawn_background(slide.background, size), "drawn")
+        else:
+            source = get_slide_image(
+                scene=slide.image_prompt or topic.get("description", ""),
+                photo_tags=tags,
+                size=size,
+                usage=usage,
+                exclude=used | blocked,
+                visual=slide.visual,
+                place=slide.place,
+                symbol=symbol,
+            )
+        if source.photo:
+            used.add(source.photo)
+        sources.append(source)
+        print(f"Slide {len(sources)}: {slide.visual} visual from {source.source}")
+    if len({source.source == DRAWN_SCENE for source in sources}) > 1:
+        # Two levels of detail in one post look careless, so the whole post is drawn.
+        print("Note: not every slide got an AI image — drawing the whole post in one style.")
+        used.clear()
+        sources = [
+            source if slide.background else SlideImage(draw_scene(size, slide.place, symbol), DRAWN_SCENE)
+            for source, slide, symbol in zip(sources, plan.slides, symbols)
+        ]
 
     for index, slide in enumerate(plan.slides):
         if kind == "story":
@@ -154,28 +185,10 @@ def render_plan(plan: ContentPlan, kind: Kind, out_dir: Path) -> tuple[list[Path
                 swipe=plan.format == "carousel" and index == 0,
             )
 
+        source = sources[index]
         if slide.background:
             text.accent = False
             text.shade = (90, 0, 8) if slide.background == "flag" else (8, 8, 10)
-            source = SlideImage(drawn_background(slide.background, size), "drawn")
-        else:
-            source = get_slide_image(
-                scene=slide.image_prompt or topic.get("description", ""),
-                photo_tags=tags,
-                pillar=plan.pillar,
-                size=size,
-                usage=usage,
-                exclude=used | blocked,
-                visual=slide.visual,
-            )
-        if source.photo:
-            used.add(source.photo)
-        if source.source == "fallback" and last_real is not None and aspect_matches(last_real, size):
-            source = SlideImage(ImageOps.mirror(last_real), "reused")
-        elif source.source != "fallback" and aspect_matches(source.image, size):
-            last_real = source.image
-        print(f"Slide {index + 1}: {slide.visual} visual from {source.source}")
-
         name = "final_story.png" if kind == "story" else f"final_post_{index + 1}.png"
         saved = canvas.save_image(canvas.render_slide(source.image, size, text), out_dir / name)
         with Image.open(saved) as rendered:

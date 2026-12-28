@@ -156,21 +156,30 @@ def _darken(image: Image.Image, mask: Image.Image, blur: float, strength: float)
 
 
 def place_logo(image: Image.Image, margin: int, story: bool) -> Image.Image:
-    """The unmodified logo on a white label, always at the top right. A story keeps it below the profile bar."""
+    """The unmodified logo on a white label, hanging from the top edge like a bookmark.
+
+    Top right on a post. Top left on a story, where Instagram prints the profile name in white over the
+    top of the picture: that part of the bookmark is navy, so the name stays readable.
+    """
     width, height = image.size
     logo = _logo(int(width * config.LOGO_WIDTH_RATIO))
     if logo is None:
         return image
     pad = int(width * 0.02)
     label = (logo.width + 2 * pad, logo.height + 2 * pad)
-    left = width - margin - label[0]
+    left = margin if story else width - margin - label[0]
     top = int(height * config.STORY_TOP_ZONE_RATIO) if story else 0
-    mask = _rounded_mask(label, int(width * 0.022), (story, story, True, True))
+    ribbon = (label[0], top + label[1])
+    mask = _rounded_mask(ribbon, int(width * 0.022), (False, False, True, True))
 
     shadow = Image.new("L", image.size, 0)
-    shadow.paste(mask, (left, top + int(width * 0.006)))
+    shadow.paste(mask, (left, int(width * 0.006)))
     image = _darken(image, shadow, width * 0.014, 0.4)
-    image.paste((255, 255, 255), (left, top), mask)
+    face = Image.new("RGB", ribbon, WHITE)
+    face.paste(config.BRAND_NAVY, (0, 0, ribbon[0], top))
+    if story:
+        face.paste(config.BRAND_RED, (0, top - int(width * 0.007), ribbon[0], top))
+    image.paste(face, (left, 0), mask)
     image.paste(logo, (left + pad, top + pad), logo)
     return image
 

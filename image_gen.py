@@ -1,4 +1,4 @@
-"""Slide backgrounds: real photo library, Gemini image model, Cloudflare Workers AI, then a branded fallback."""
+"""Slide backgrounds: real photo library, Gemini image model, Cloudflare Workers AI, then a drawn scene."""
 
 from __future__ import annotations
 
@@ -14,10 +14,13 @@ from pathlib import Path
 from typing import Any
 
 import requests
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image, ImageChops, ImageDraw, ImageStat
 
 import config
+from skyline_art import OBJECT_WORDS, draw_scene
+from visual_world import PLACES
 
+DRAWN_SCENE = "drawn scene"
 PHOTO_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp"}
 
 VISUAL_STYLES = {
@@ -37,10 +40,9 @@ VISUAL_STYLES = {
         "main subject in the upper two thirds"
     ),
     "world": (
-        "cinematic photorealistic blue hour scene with one surreal luminous object made of fine glass and light, "
-        "deep navy and teal sky, warm golden window lights, royal blue glow, one tiny red light accent, "
-        "clean uncluttered composition, no people, no skyscrapers, calm empty sky in the upper right corner, "
-        "premium film still quality, vertical composition, main subject in the upper two thirds"
+        "premium flat graphic illustration, clean geometric shapes, smooth gradients, crisp edges, "
+        "deep navy to warm peach dusk sky, warm golden windows, royal blue glow, small red accents, "
+        "not a photograph, no people, no skyscrapers, vertical composition"
     ),
     "still": (
         "minimalist editorial still life photograph, no people, few carefully placed objects, soft window light and "
@@ -218,7 +220,7 @@ def _available_image_model() -> str | None:
     if discovered:
         print(f"Using image model '{discovered}' (discovered from the API model list).")
     else:
-        print("Warning: no image model available for this API key — using fallback backgrounds.")
+        print("Warning: no image model available for this API key — using drawn scenes.")
     return discovered
 
 
@@ -286,6 +288,47 @@ def resolve_cloudflare_model(configured: str) -> str:
     return model
 
 
+REFERENCE_LONGEST = 504  # Cloudflare only accepts reference images smaller than 512x512.
+MAX_REFERENCE_DIFFERENCE = 42  # Mean difference per colour channel, 0-255.
+
+
+def build_refine_prompt(place: str, symbol: str) -> str:
+    """Ask for a richer version of the drawing, not for a new picture."""
+    parts = [
+        "Redraw image 0 as a more refined, richly detailed premium graphic illustration",
+        "keep exactly the same composition, camera, colors, landmark shape, object and position of everything",
+    ]
+    if place in PLACES:
+        parts.append(f"the place is {PLACES[place]}")
+    if symbol in OBJECT_WORDS:
+        parts.append(f"the glowing object is {OBJECT_WORDS[symbol]}, with realistic glass refraction and soft light")
+    parts.append(
+        "add finer architectural details, layered clouds, delicate water reflections and soft atmospheric light, "
+        "keep the lower third dark and calm"
+    )
+    parts.extend((VISUAL_STYLES["world"], IMAGE_PROMPT_BANS))
+    return ", ".join(parts)
+
+
+def resembles(image: Image.Image, reference: Image.Image) -> bool:
+    """False when the model ignored the drawing and invented another picture."""
+    grid = (18, 24)
+    pair = [item.convert("RGB").resize(grid, Image.Resampling.BOX) for item in (image, reference)]
+    means = ImageStat.Stat(ImageChops.difference(*pair)).mean
+    return sum(means) / 3 <= MAX_REFERENCE_DIFFERENCE
+
+
+def refine_drawing(drawing: Image.Image, place: str, symbol: str) -> Image.Image | None:
+    """The drawing, worked out in more detail by the image model. None when it is unavailable or strays."""
+    refined = generate_cloudflare_image(
+        "", drawing.size, "world", prompt=build_refine_prompt(place, symbol), reference=drawing
+    )
+    if refined is not None and not resembles(refined, drawing):
+        print("Note: the AI version strayed from the drawing — keeping the drawing.")
+        return None
+    return refined
+
+
 def _is_permanent_cloudflare_error(error: str) -> bool:
     """Asking the same model again cannot fix a rejected input or a used-up daily quota."""
     lowered = error.lower()
@@ -293,7 +336,12 @@ def _is_permanent_cloudflare_error(error: str) -> bool:
 
 
 def generate_cloudflare_image(
-    scene: str, size: tuple[int, int], visual: str | None = None
+    scene: str,
+    size: tuple[int, int],
+    visual: str | None = None,
+    *,
+    prompt: str = "",
+    reference: Image.Image | None = None,
 ) -> Image.Image | None:
     """Cloudflare Workers AI. The bitmap must already match the story or post frame."""
     account = config.env("CLOUDFLARE_ACCOUNT_ID")
@@ -301,11 +349,11 @@ def generate_cloudflare_image(
     if not account or not token:
         return None
     preferred = resolve_cloudflare_model(config.env("CLOUDFLARE_IMAGE_MODEL", CLOUDFLARE_DEFAULT_MODEL))
-    prompt = build_image_prompt(scene, visual, size)[:CLOUDFLARE_PROMPT_LIMIT]
+    prompt = (prompt or build_image_prompt(scene, visual, size))[:CLOUDFLARE_PROMPT_LIMIT]
     width, height = generation_size(size)
     for model in dict.fromkeys((preferred, CLOUDFLARE_BACKUP_MODEL)):
         for attempt in range(1, CLOUDFLARE_ATTEMPTS + 1):
-            image, error = _cloudflare_request(account, token, model, prompt, width, height)
+            image, error = _cloudflare_request(account, token, model, prompt, width, height, reference)
             if image is not None:
                 accepted = accept_frame(image, size, "Cloudflare")
                 if accepted is not None:
@@ -320,7 +368,13 @@ def generate_cloudflare_image(
 
 
 def _cloudflare_request(
-    account: str, token: str, model: str, prompt: str, width: int, height: int
+    account: str,
+    token: str,
+    model: str,
+    prompt: str,
+    width: int,
+    height: int,
+    reference: Image.Image | None = None,
 ) -> tuple[Image.Image | None, str]:
     url = f"https://api.cloudflare.com/client/v4/accounts/{account}/ai/run/{model}"
     try:
@@ -333,6 +387,12 @@ def _cloudflare_request(
             }
             if model.endswith("flux-2-dev"):
                 fields["steps"] = (None, str(FLUX2_DEV_STEPS))
+            if reference is not None:
+                small = reference.copy()
+                small.thumbnail((REFERENCE_LONGEST, REFERENCE_LONGEST), Image.Resampling.LANCZOS)
+                buffer = io.BytesIO()
+                small.save(buffer, format="PNG")
+                fields["input_image_0"] = ("drawing.png", buffer.getvalue(), "image/png")
             response = requests.post(
                 url,
                 headers={"Authorization": f"Bearer {token}"},
@@ -432,37 +492,6 @@ def _lerp(a: tuple[int, int, int], b: tuple[int, int, int], t: float) -> tuple[i
     return tuple(int(a[i] + (b[i] - a[i]) * t) for i in range(3))  # type: ignore[return-value]
 
 
-def fallback_background(size: tuple[int, int], pillar: str = "") -> Image.Image:
-    """Plain branded background with a simple line icon for the pillar."""
-    width, height = size
-    image = Image.new("RGB", size, config.BRAND_NAVY_DARK)
-    draw = ImageDraw.Draw(image)
-    for y in range(height):
-        draw.line([(0, y), (width, y)], fill=_lerp(config.BRAND_NAVY, config.BRAND_NAVY_DARK, y / height))
-
-    glow = Image.new("L", size, 0)
-    ImageDraw.Draw(glow).ellipse(
-        [width * 0.15, height * 0.12, width * 1.1, height * 0.62], fill=110
-    )
-    glow = glow.filter(ImageFilter.GaussianBlur(width * 0.12))
-    image = Image.composite(Image.new("RGB", size, config.BRAND_BLUE), image, glow)
-
-    if pillar == "ozel_gun":
-        return image  # A greeting needs no service icon.
-
-    draw = ImageDraw.Draw(image)
-    cx, cy = width / 2, height * (0.27 if height / width > 1.5 else 0.33)
-    radius = width * 0.2
-    stroke = max(6, int(width * 0.012))
-    draw.ellipse([cx - radius, cy - radius, cx + radius, cy + radius], outline=config.BRAND_WHITE, width=stroke)
-    _draw_icon(draw, pillar, cx, cy, radius * 0.55, stroke)
-    draw.arc(
-        [cx - radius * 1.25, cy - radius * 1.25, cx + radius * 1.25, cy + radius * 1.25],
-        start=110, end=200, fill=config.BRAND_RED, width=stroke,
-    )
-    return image
-
-
 def _crescent_star_mask(size: tuple[int, int], flag_height: float, center: tuple[float, float]) -> Image.Image:
     """Crescent and star in the proportions of the Turkish Flag Law. Image models often draw them wrong."""
     scale = 2
@@ -506,59 +535,24 @@ def drawn_background(name: str, size: tuple[int, int]) -> Image.Image:
     return Image.composite(Image.new("RGB", size, (255, 255, 255)), image, mask)
 
 
-def _draw_icon(draw: ImageDraw.ImageDraw, pillar: str, cx: float, cy: float, s: float, w: int) -> None:
-    color = config.BRAND_WHITE
-    if pillar in ("kep_bilgi", "cta_kampanya"):
-        box = [cx - s, cy - s * 0.65, cx + s, cy + s * 0.65]
-        draw.rectangle(box, outline=color, width=w)
-        draw.line([(box[0], box[1]), (cx, cy + s * 0.1), (box[2], box[1])], fill=color, width=w, joint="curve")
-    elif pillar == "eimza_bilgi":
-        draw.line([(cx - s, cy + s * 0.7), (cx + s * 0.8, cy - s * 0.9)], fill=color, width=w * 2)
-        draw.line([(cx - s, cy + s), (cx + s, cy + s)], fill=color, width=w)
-    elif pillar == "basvuru_sureci":
-        for i in range(3):
-            y = cy - s * 0.6 + i * s * 0.6
-            draw.line([(cx - s, y), (cx - s * 0.75, y + s * 0.2), (cx - s * 0.4, y - s * 0.2)], fill=color, width=w)
-            draw.line([(cx - s * 0.15, y), (cx + s, y)], fill=color, width=w)
-    elif pillar == "kurumsal":
-        draw.rectangle([cx - s * 0.7, cy - s, cx + s * 0.7, cy + s], outline=color, width=w)
-        for row in range(3):
-            for col in range(2):
-                x = cx - s * 0.35 + col * s * 0.5
-                y = cy - s * 0.65 + row * s * 0.5
-                draw.rectangle([x - s * 0.1, y, x + s * 0.1, y + s * 0.22], fill=color)
-    elif pillar == "konum_guven":
-        draw_pin(draw, cx, cy - s * 0.2, s * 1.6, color)
-    else:
-        draw.arc([cx - s * 0.6, cy - s, cx + s * 0.6, cy + s * 0.2], start=180, end=60, fill=color, width=w)
-        draw.line([(cx + s * 0.3, cy - s * 0.1), (cx, cy + s * 0.35)], fill=color, width=w)
-        draw.ellipse([cx - w, cy + s * 0.7 - w, cx + w, cy + s * 0.7 + w], fill=color)
-
-
-def draw_pin(draw: ImageDraw.ImageDraw, cx: float, cy: float, height: float, color) -> None:
-    """Map pin: circle head with a pointed tail; (cx, cy) is the head centre."""
-    r = height * 0.32
-    tip = (cx, cy + height * 0.68)
-    angle = math.radians(35)
-    left = (cx - r * math.cos(angle), cy + r * math.sin(angle))
-    right = (cx + r * math.cos(angle), cy + r * math.sin(angle))
-    draw.ellipse([cx - r, cy - r, cx + r, cy + r], fill=color)
-    draw.polygon([left, right, tip], fill=color)
-    hole = r * 0.42
-    draw.ellipse([cx - hole, cy - hole, cx + hole, cy + hole], fill=config.BRAND_RED)
-
-
 def get_slide_image(
     *,
     scene: str,
     photo_tags: list[str],
-    pillar: str,
     size: tuple[int, int],
     usage: dict[str, int],
     exclude: set[str] | None = None,
     visual: str | None = None,
+    place: str = "",
+    symbol: str = "",
 ) -> SlideImage:
     style = normalize_visual(visual)
+    if style == "world":
+        # The house style: always the drawing, refined by AI while the free daily quota lasts.
+        drawing = draw_scene(size, place, symbol)
+        refined = refine_drawing(drawing, place, symbol) if config.PICTURE_SOURCE == "ai" else None
+        return SlideImage(refined, "cloudflare") if refined is not None else SlideImage(drawing, DRAWN_SCENE)
+
     skip = set(exclude or set())
     if style != "digital":
         while True:
@@ -587,5 +581,5 @@ def get_slide_image(
     if generated is not None:
         return SlideImage(generated, "cloudflare")
 
-    print("Warning: no AI image source succeeded — using the branded fallback background.")
-    return SlideImage(fallback_background(size, pillar), "fallback")
+    print("Note: no AI image available — using the drawn scene.")
+    return SlideImage(draw_scene(size, place, symbol), DRAWN_SCENE)

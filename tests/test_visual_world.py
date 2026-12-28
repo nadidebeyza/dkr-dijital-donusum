@@ -39,7 +39,7 @@ def test_scene_prompts_are_not_cut_and_have_no_people(place):
     for size in (config.STORY_SIZE, config.POST_SIZE):
         prompt = build_image_prompt(vw.build_scene(place, "word " * 40), "world", size)
         assert len(prompt) < CLOUDFLARE_PROMPT_LIMIT
-        assert "Turkish people" not in prompt and "luminous object" in prompt
+        assert "Turkish people" not in prompt and "graphic illustration" in prompt
 
 
 def test_the_text_model_is_told_the_places():

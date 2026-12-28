@@ -301,7 +301,7 @@ def test_visual_types_choose_matching_style():
 
     people = build_image_prompt("an accountant at her desk", "people")
     assert "photorealistic editorial photograph" in people and "Turkish people" in people
-    assert "luminous object" in build_image_prompt("a pen of light", "bilinmeyen")
+    assert "graphic illustration" in build_image_prompt("a pen of light", "bilinmeyen")
 
 
 @pytest.mark.parametrize(
