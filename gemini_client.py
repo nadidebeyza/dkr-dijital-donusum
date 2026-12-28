@@ -6,9 +6,11 @@ import json
 import re
 import time
 from dataclasses import asdict, dataclass, field
+from datetime import date
 from functools import lru_cache
 from typing import Any, Literal
 
+import canvas
 import config
 from content_history import (
     check_plan,
@@ -16,7 +18,7 @@ from content_history import (
     load_history,
     other_kind,
 )
-from text_case import sentence_case, title_case
+from text_case import sentence_case, title_case, turkish_lower
 
 Kind = Literal["story", "post"]
 PostFormat = Literal["single", "carousel", "story"]
@@ -31,7 +33,8 @@ MODEL_FALLBACKS = (
 )
 
 CAROUSEL_MIN = 2
-CAROUSEL_MAX = 10
+CAROUSEL_MAX = 5  # Keeps one day of story and post images inside the free image quota.
+CAPTION_MAX_CHARS = 1500
 CTA_HEADLINE = "Başvuru İçin Bize Ulaşın"
 
 
@@ -41,6 +44,7 @@ class Slide:
     subline: str = ""
     image_prompt: str = ""
     visual: str = "people"
+    background: str = ""  # Drawn background name; empty means a photo or an AI image.
 
 
 VISUAL_TYPES = ("people", "digital", "place")
@@ -59,6 +63,7 @@ class ContentPlan:
     slides: list[Slide]
     caption: str
     hashtags: list[str] = field(default_factory=list)
+    show_contact: bool = True
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -95,11 +100,21 @@ def topics_by_id() -> dict[str, dict[str, Any]]:
 
 
 PROMPT_TEMPLATE = """
-You write daily Instagram content for "{brand}", an authorized TÜRKKEP application center in Acıbadem, Üsküdar (Istanbul, Anatolian side).
+You write daily Instagram content for "{brand}", a TÜRKKEP application center in Acıbadem, Üsküdar (Istanbul, Anatolian side).
 
-Goals: attract customers (drive calls, DMs, applications) and inform them about KEP, e-imza, the application process, renewal and corporate solutions.
-Audience: company owners, accountants, lawyers, sole proprietors and individuals who need e-imza in Üsküdar, Acıbadem, Kadıköy, Ataşehir.
-Tone: trustworthy, plain, professional, warm. Visuals are photo-led with very little text.
+Goal: win customers. A reader who needs KEP or e-imza should recognise their own situation, learn one useful thing, and send a DM or call.
+Today's reader: {audience}. They work or live around Üsküdar, Acıbadem, Kadıköy or Ataşehir. If the topic does not suit this reader, write for company owners.
+Tone: like a helpful local expert talking to one person ("siz"). Plain, warm, concrete. Visuals are photo-led with very little text.
+
+## How to write
+- Start from a real moment in the reader's day, not from the service: a contract waiting for a signature, a registered notice that must be proven, a certificate about to expire, a new company's to-do list.
+- One post = one idea. Explain it in everyday words, then say what the reader should do next.
+- Headline: a question, a problem or a clear benefit. Not a service name.
+  Weak: "Şirket Evrak Danışmanlığı Hizmeti" / "KEP ile İletilerinizde Tam İzlenebilirlik"
+  Strong: "Gönderdiğiniz İhtarı Kanıtlayabilir misiniz?" / "E-İmzanızın Süresi Ne Zaman Doluyor?" / "Yeni Şirket Kurdunuz, KEP Adresiniz Hazır mı?"
+- Caption structure: (1) a first sentence under 110 characters that makes the reader stop, because Instagram hides the rest; (2) the situation and the useful information, 2-4 short sentences; (3) one clear call to action, e.g. "Hangi belgelerin gerektiğini öğrenmek için DM'den 'BELGE' yazın."
+- Vary openings and calls to action. Avoid worn-out phrases such as "dijital dünyada", "günümüzde", "hemen iletişime geçin", "dijital dönüşümün adresi".
+- At most two emojis in the caption, none in headline or subline.
 
 ## Business facts (the ONLY source of truth)
 {facts}
@@ -123,18 +138,18 @@ Return ONLY a JSON object:
 }}
 
 Rules:
-1. headline: Turkish, at most {max_words} words, correct Turkish characters (ş, ğ, ı, İ, ç, ö, ü). subline: optional, one short Turkish line or "".
+1. headline: Turkish, 3 to {max_words} words, a complete phrase, correct Turkish characters (ş, ğ, ı, İ, ç, ö, ü). subline: one complete Turkish sentence of at most 12 words that adds something new, ending with a period or question mark, or "".
    headline uses Turkish title case: capitalise every word except "ve, ile, veya, da, de, ki" and the question particle "mi/mı/mu/mü"; keep acronyms (KEP, TÜRKKEP, DKR). Example: "KEP ile Standart E-Posta Arasındaki Fark". subline uses sentence case. Never ALL CAPS.
-2. caption: Turkish, 2-5 short paragraphs, informative, ends with a call to action (call, DM, or visit). Do NOT include address, phone, hours or website — they are appended automatically.
+2. caption: Turkish, 2-4 short paragraphs, 300-900 characters, ends with a call to action (call, DM, or visit). Every sentence must be finished; never end with "..." or "…". No markdown, no hashtags inside the caption. Do NOT include address, phone, hours or website — they are appended automatically.
 3. NEVER invent prices, fees, durations, discounts, campaigns, percentages, legal claims or guarantees. Use numbers ONLY if they appear in the business facts. Never write "TL", "%", "ücretsiz", "indirim", "kampanya" or "fiyat".
-4. Do not speak on behalf of TÜRKKEP; no official announcements.
+4. Do not speak on behalf of TÜRKKEP; no official announcements. Never call the business "yetkili" (authorized) and never claim leadership or superiority ("lider", "güven kurumu", "en iyi", "bir numaralı"). Never promise setup or application speed such as "dakikalar içinde". Never name BTK, BİM or any other public authority or regulation body.
 5. Only mention the services listed in the facts.
 6. visual + image_prompt (English): pick the visual type that best fits each slide and vary it — do not show people on every slide or every day. The scene must be composed only for this format's frame ({frame}). Never describe a scene meant for the other format, and never reuse a scene from recently published stories or posts.
    - "people": eye-catching, emotional real-world photo, e.g. a Turkish accountant smiling at her desk, a lawyer relaxed after finishing work on a laptop, a young entrepreneur on the phone in a bright café-office, a small business owner shaking hands. Describe the person, action, emotion, setting, light and camera angle; laptop and phone screens face away from the camera.
    - "digital": polished 3D/digital concept art about the slide's topic, e.g. a glowing digital envelope sealed with a shield (KEP), a pen drawing a light trail on a tablet (e-imza), a secure USB token on a desk with blue light, a padlock over a network of connected documents, a cloud with a shield, a smartphone with a fingerprint glow, abstract data lines flowing over an Istanbul skyline at night. Describe the object, materials, light and mood.
    - "place": our neighbourhood on Istanbul's Asian side, e.g. Üsküdar waterfront with Maiden's Tower, Bosphorus at sunset, a leafy Acıbadem street with modern buildings, a bright office window overlooking Üsküdar. Use it mainly for location/trust topics.
    Good mix: a carousel uses at least two different visual types; the CTA slide is "people" (a friendly consultant on the phone or welcoming a client) or "place". No text, letters, logos, documents with content or ID cards in any scene. Each slide uses a different scene.
-7. hashtags: 3-8 lowercase Turkish service hashtags.
+7. hashtags: exactly 2 lowercase Turkish hashtags about this topic or reader, e.g. "#malimüşavir", "#yenişirket". Do not include #kep or #eimza; they are added automatically.
 8. Story and feed post are separate products. Do NOT reuse any topic_id, headline, or message from recently published stories OR posts. Pillar cooldown applies only to this format.
 {carousel_rules}
 """
@@ -174,6 +189,7 @@ def build_prompt(
     requested_format: PostFormat | None = None,
     rejection_note: str = "",
     other_history: list[dict[str, Any]] | None = None,
+    today: date | None = None,
 ) -> str:
     topics = "\n".join(
         f"- {t['topic_id']} | {t['pillar']} | {t['format']} | {t['description']}" for t in load_topics()
@@ -190,11 +206,13 @@ def build_prompt(
         format_value=format_value,
         max_words=config.HEADLINE_MAX_WORDS,
         carousel_rules=carousel_rules,
+        audience=audience_for(kind, today or date.today()),
     )
     if rejection_note:
         prompt += (
-            "\nYour previous answer repeated a banned topic or broke a rule "
-            f"({rejection_note}). Choose a different topic_id and pillar and follow every rule.\n"
+            f"\nYour previous answer was rejected: {rejection_note}.\n"
+            "If the topic or pillar was the problem, choose a different one. If a text was too long or "
+            "unfinished, write a shorter, complete one. Follow every rule.\n"
         )
     return prompt
 
@@ -210,9 +228,59 @@ def _extract_json(raw: str) -> dict[str, Any]:
     return data
 
 
-def _clip_words(text: str, limit: int) -> str:
-    words = text.split()
-    return " ".join(words[:limit])
+AUDIENCES = (
+    "an accountant or financial adviser who handles paperwork for many client companies",
+    "the owner of a limited or joint-stock company",
+    "a lawyer who sends notices and signs documents every day",
+    "someone who has just founded a company",
+    "a sole proprietor or freelancer who does all the paperwork alone",
+    "an HR or office manager who collects signatures from staff",
+    "a person whose e-imza certificate needs renewal",
+)
+
+
+def audience_for(kind: Kind, day: date) -> str:
+    """A different reader every day, and never the same one for the story and the post of a day."""
+    return AUDIENCES[(day.toordinal() + (3 if kind == "story" else 0)) % len(AUDIENCES)]
+
+
+def _clean_caption(text: str) -> str:
+    """Instagram shows markdown signs as they are, and hashtags are added in one place only."""
+    text = re.sub(r"\*\*|__|^#+\s+", "", text, flags=re.MULTILINE)
+    text = re.sub(r"(?<!\w)#\w+", "", text)
+    text = re.sub(r"[ \t]+", " ", text)
+    return re.sub(r"\n{3,}", "\n\n", re.sub(r" *\n *", "\n", text)).strip()
+
+
+_DANGLING_WORDS = {"ve", "veya", "ya", "ile", "için", "ama", "fakat", "çünkü", "gibi", "bir", "bu", "en", "daha", "olan"}
+
+
+def _unfinished(text: str) -> bool:
+    """True when a text stops in the middle: a trailing conjunction, comma, dash or dots."""
+    stripped = text.strip()
+    if stripped.endswith(("...", "…", ",", ";", ":", "-", "–", "—", "/", "&", "(")):
+        return True
+    words = re.findall(r"\w+", turkish_lower(stripped))
+    return bool(words) and stripped[-1:].isalnum() and words[-1] in _DANGLING_WORDS
+
+
+def check_complete_texts(plan: ContentPlan, kind: Kind) -> None:
+    """Reject cut-off or overlong texts so that a new one is written. Nothing is ever clipped."""
+    size = config.STORY_SIZE if kind == "story" else config.POST_SIZE
+    for slide in plan.slides:
+        words = len(slide.headline.split())
+        if words > config.HEADLINE_MAX_WORDS:
+            raise ValueError(f"headline has {words} words, the limit is {config.HEADLINE_MAX_WORDS}: '{slide.headline}'")
+        for text in (slide.headline, slide.subline):
+            if text and _unfinished(text):
+                raise ValueError(f"unfinished text: '{text}'")
+        canvas.check_text_fits(slide.headline, slide.subline, size)
+    if len(plan.caption) > CAPTION_MAX_CHARS:
+        raise ValueError(f"caption has {len(plan.caption)} characters, the limit is {CAPTION_MAX_CHARS}")
+    # Ignore closing emojis and quotes, then require an end-of-sentence mark.
+    ending = re.sub(r"[^\w.!?…,;:]+$", "", plan.caption)
+    if _unfinished(ending) or not ending.endswith((".", "!", "?")):
+        raise ValueError("the caption does not end with a finished sentence")
 
 
 def _normalize_hashtags(raw: Any) -> list[str]:
@@ -236,7 +304,7 @@ def normalize_plan(data: dict[str, Any], kind: Kind, requested_format: PostForma
     raw_slides = data.get("slides") or []
     slides = [
         Slide(
-            headline=title_case(_clip_words(str(s.get("headline", "")), config.HEADLINE_MAX_WORDS)),
+            headline=title_case(str(s.get("headline", "") or "")),
             subline=sentence_case(str(s.get("subline", "") or "")),
             image_prompt=str(s.get("image_prompt", "") or "").strip(),
             visual=_normalize_visual(s.get("visual")),
@@ -263,7 +331,7 @@ def normalize_plan(data: dict[str, Any], kind: Kind, requested_format: PostForma
             raise ValueError(f"carousel needs {CAROUSEL_MIN}-{CAROUSEL_MAX} slides, got {len(slides)}")
         slides[-1].headline = CTA_HEADLINE
 
-    caption = str(data.get("caption", "")).strip()
+    caption = _clean_caption(str(data.get("caption", "") or ""))
     if not caption:
         raise ValueError("plan has an empty caption")
 
@@ -364,7 +432,7 @@ def select_plan(
     Run produce(rejection_note) until a clean plan appears.
 
     Falls back to the first plan that only broke the pillar cooldown; never returns
-    an exact repeat or a plan with fabricated claims.
+    an exact repeat or a plan with fabricated claims or banned wording.
     """
     attempts = retries or config.duplicate_retries()
     facts = facts_text()
@@ -426,7 +494,9 @@ def generate_plan(
         prompt = build_prompt(
             kind, recent, requested_format=requested_format, rejection_note=note, other_history=other
         )
-        return normalize_plan(_generate_once(client, models, prompt), kind, requested_format)
+        plan = normalize_plan(_generate_once(client, models, prompt), kind, requested_format)
+        check_complete_texts(plan, kind)
+        return plan
 
     return select_plan(kind, produce, recent, other_history=other)
 
@@ -465,8 +535,8 @@ def offline_plan(
                 "a Turkish business owner at a desk, framed tightly for a vertical 4:5 Instagram feed photo"
             )
         cover = Slide(
-            headline=title_case(_clip_words(topic["headline"], config.HEADLINE_MAX_WORDS)),
-            subline="KEP ve e-imza için yetkili başvuru merkezi",
+            headline=title_case(topic["headline"]),
+            subline="KEP ve e-imza için TÜRKKEP başvuru merkezi",
             image_prompt=scene,
         )
         slides = [cover]

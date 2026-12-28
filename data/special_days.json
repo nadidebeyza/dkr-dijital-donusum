@@ -1,0 +1,137 @@
+{
+  "_doc": "Kutlama ve anma günleri. Metinler olduğu gibi yayınlanır, yapay zekâ değiştirmez. date: 'AA-GG' (her yıl), 'nth:ay:haftanın günü(1=Pazartesi):kaçıncı' veya 'table:<ad>' (movable_dates). background: 'flag' ve 'dark' çizilir, '' ise scene yapay zekâ ile üretilir. type: kutlama | anma | meslek. Yalnızca 'meslek' günlerinde iletişim bilgisi eklenir.",
+  "movable_dates": {
+    "_doc": "Diyanet takvimine göre bayramın 1. günü ve Ramazan'ın ilk günü. Her yıl yeni tarihleri Diyanet'in dini günler listesinden ekleyin.",
+    "ramazan_baslangici": ["2027-02-08"],
+    "ramazan_bayrami": ["2027-03-09"],
+    "kurban_bayrami": ["2027-05-16"]
+  },
+  "days": [
+    {
+      "id": "yilbasi", "date": "01-01", "type": "kutlama",
+      "post": {"headline": "Mutlu Yıllar", "subline": "Yeni yıl size sağlık, huzur ve bol kazanç getirsin.", "background": "", "scene": "elegant navy and gold new year scene, soft golden bokeh lights and fine sparkles above the Bosphorus at night"},
+      "story": {"headline": "Yeni Yılınız Kutlu Olsun", "subline": "İşlerinizin yolunda gittiği güzel bir yıl dileriz.", "background": "", "scene": "tall view of colorful fireworks over the Bosphorus and Maiden's Tower at night, reflections on the water"},
+      "caption": "Yeni bir yıl, yeni başlangıçlar demek.\n\nGeçtiğimiz yıl bize güvenen tüm müşterilerimize teşekkür ederiz. Yeni yılın size ve sevdiklerinize sağlık, huzur ve bereket getirmesini dileriz.\n\nMutlu yıllar!",
+      "hashtags": ["#mutluyıllar", "#yeniyıl", "#üsküdar", "#acıbadem"]
+    },
+    {
+      "id": "ramazan-baslangici", "date": "table:ramazan_baslangici", "type": "kutlama",
+      "post": {"headline": "Hayırlı Ramazanlar", "subline": "Sofralarınız bereketli, gönlünüz huzurlu olsun.", "background": "", "scene": "a glowing ornate brass lantern on a wooden table with dates and a glass of water, warm evening light"},
+      "story": {"headline": "Hoş Geldin Ramazan", "subline": "Birlik ve bereket dolu bir ay dileriz.", "background": "", "scene": "tall view of Istanbul mosque silhouettes and minarets under a thin crescent moon at dusk, deep blue sky"},
+      "caption": "Hoş geldin Ramazan.\n\nPaylaşmanın, sabrın ve bereketin ayı olan Ramazan'ın hepimize huzur getirmesini dileriz.\n\nHayırlı Ramazanlar.",
+      "hashtags": ["#ramazan", "#hayırlıramazanlar", "#üsküdar", "#acıbadem"]
+    },
+    {
+      "id": "muhasebeciler-gunu", "date": "03-01", "type": "meslek",
+      "post": {"headline": "Muhasebeciler Günü Kutlu Olsun", "subline": "İşletmelerin düzeni sizin emeğinizle kuruluyor.", "background": "", "scene": "a smiling Turkish accountant woman at a tidy bright desk with a calculator and folders, morning light"},
+      "story": {"headline": "İyi ki Varsınız Mali Müşavirler", "subline": "Muhasebeciler Günü'nüz kutlu olsun.", "background": "", "scene": "a Turkish accountant man standing by a tall office window holding a coffee cup, relaxed and proud, full height composition"},
+      "caption": "Beyanname dönemleri, mutabakatlar, bitmeyen evrak trafiği… İşletmelerin düzeni sizin emeğinizle ayakta duruyor.\n\nTüm muhasebecilerin ve mali müşavirlerin Muhasebeciler Günü'nü kutlarız.\n\nOfisinizin ve mükelleflerinizin KEP ve e-imza başvurularında yanınızdayız. Bize DM'den yazabilirsiniz.",
+      "hashtags": ["#muhasebecilergünü", "#malimüşavir", "#muhasebe", "#eimza", "#kep"]
+    },
+    {
+      "id": "dunya-kadinlar-gunu", "date": "03-08", "type": "kutlama",
+      "post": {"headline": "Kadınlar Günü Kutlu Olsun", "subline": "Üreten, yöneten ve ilham veren tüm kadınlara.", "background": "", "scene": "a fresh bouquet of yellow mimosa flowers on a bright desk by a window, soft morning light"},
+      "story": {"headline": "Emeğiniz Hayatı Güzelleştiriyor", "subline": "8 Mart Dünya Kadınlar Günü kutlu olsun.", "background": "", "scene": "three Turkish professional women of different ages walking and laughing together in a bright modern office corridor, full height composition"},
+      "caption": "Kendi işini kuran, ekibini yöneten, evini ve hayatı ayakta tutan tüm kadınlara teşekkürler.\n\nEşit, güvenli ve özgür bir dünya dileğiyle 8 Mart Dünya Kadınlar Günü kutlu olsun.",
+      "hashtags": ["#8mart", "#dünyakadınlargünü", "#kadıngirişimci", "#üsküdar"]
+    },
+    {
+      "id": "ramazan-bayrami", "date": "table:ramazan_bayrami", "type": "kutlama",
+      "post": {"headline": "Ramazan Bayramınız Mübarek Olsun", "subline": "Sevdiklerinizle birlikte huzurlu bir bayram dileriz.", "background": "", "scene": "an elegant crystal bowl of colorful wrapped candies and Turkish coffee cups on a festive table, warm light"},
+      "story": {"headline": "İyi Bayramlar", "subline": "Kapınız misafirsiz, sofranız bereketsiz kalmasın.", "background": "", "scene": "tall view of the Üsküdar waterfront with a mosque silhouette at a golden sunrise, calm Bosphorus"},
+      "caption": "Bayram; büyüklerin elini öpmek, küçükleri sevindirmek ve aynı sofrada buluşmaktır.\n\nSizin ve ailenizin Ramazan Bayramı'nı en içten dileklerimizle kutlarız.\n\nİyi bayramlar!",
+      "hashtags": ["#ramazanbayramı", "#iyibayramlar", "#üsküdar", "#acıbadem"]
+    },
+    {
+      "id": "canakkale-zaferi", "date": "03-18", "type": "anma",
+      "post": {"headline": "Çanakkale Geçilmez", "subline": "18 Mart Çanakkale Zaferi ve Şehitleri Anma Günü", "background": "flag", "scene": ""},
+      "story": {"headline": "Şehitlerimizi Saygıyla Anıyoruz", "subline": "18 Mart Çanakkale Zaferi", "background": "dark", "scene": ""},
+      "caption": "18 Mart Çanakkale Zaferi'nin yıl dönümünde, başta Gazi Mustafa Kemal Atatürk olmak üzere vatanı için canını veren tüm şehitlerimizi ve gazilerimizi saygı, minnet ve rahmetle anıyoruz.",
+      "hashtags": ["#18mart", "#çanakkalezaferi", "#çanakkalegeçilmez"]
+    },
+    {
+      "id": "avukatlar-gunu", "date": "04-05", "type": "meslek",
+      "post": {"headline": "Avukatlar Günü Kutlu Olsun", "subline": "Adaletin sesi olan tüm avukatlara teşekkürler.", "background": "", "scene": "a small brass scale of justice on a wooden desk beside a closed laptop, warm library light"},
+      "story": {"headline": "Savunmanın Gücü Sizinle", "subline": "5 Nisan Avukatlar Günü kutlu olsun.", "background": "", "scene": "a confident Turkish woman lawyer standing in front of tall bookshelves, full height composition, soft window light"},
+      "caption": "Hakkın ve hukukun savunucusu tüm avukatlarımızın 5 Nisan Avukatlar Günü kutlu olsun.\n\nDuruşmadan duruşmaya koşarken evrak işleriniz dijitalde kolaylaşsın. E-imza ve KEP başvurunuz için bize DM'den yazabilirsiniz.",
+      "hashtags": ["#avukatlargünü", "#5nisan", "#avukat", "#eimza", "#kep"]
+    },
+    {
+      "id": "23-nisan", "date": "04-23", "type": "kutlama",
+      "post": {"headline": "23 Nisan Kutlu Olsun", "subline": "Ulusal Egemenlik ve Çocuk Bayramı", "background": "flag", "scene": ""},
+      "story": {"headline": "Her Çocuk Gülsün", "subline": "23 Nisan Ulusal Egemenlik ve Çocuk Bayramı kutlu olsun.", "background": "", "scene": "many colorful balloons and paper kites rising into a bright blue sky over a green park, joyful, seen from below, no people"},
+      "caption": "Egemenlik kayıtsız şartsız milletindir.\n\nGazi Mustafa Kemal Atatürk'ün çocuklara armağan ettiği 23 Nisan Ulusal Egemenlik ve Çocuk Bayramı kutlu olsun. Tüm çocukların güldüğü bir dünya dileriz.",
+      "hashtags": ["#23nisan", "#23nisankutluolsun", "#çocukbayramı"]
+    },
+    {
+      "id": "1-mayis", "date": "05-01", "type": "kutlama",
+      "post": {"headline": "1 Mayıs Kutlu Olsun", "subline": "Emek ve Dayanışma Günü", "background": "", "scene": "a bunch of fresh red carnations on a wooden workbench, warm morning light"},
+      "story": {"headline": "Emeğin Bayramı Kutlu Olsun", "subline": "Alın teriyle üreten herkese teşekkürler.", "background": "", "scene": "tall view of a bright spring morning in a leafy Acıbadem street with blooming redbud trees, no people"},
+      "caption": "Üreten, taşıyan, inşa eden, iyileştiren ve öğreten herkesin emeğine teşekkürler.\n\n1 Mayıs Emek ve Dayanışma Günü kutlu olsun.",
+      "hashtags": ["#1mayıs", "#emekvedayanışmagünü", "#üsküdar"]
+    },
+    {
+      "id": "anneler-gunu", "date": "nth:5:7:2", "type": "kutlama",
+      "post": {"headline": "Anneler Günü Kutlu Olsun", "subline": "Sevgisiyle hayatımızı güzelleştiren tüm annelere.", "background": "", "scene": "a bouquet of pink peonies and a cup of Turkish coffee on a breakfast table, soft daylight"},
+      "story": {"headline": "İyi ki Varsın Anne", "subline": "Tüm annelerin Anneler Günü kutlu olsun.", "background": "", "scene": "an elderly Turkish mother and her adult daughter hugging by a sunny window, full height composition, tender mood"},
+      "caption": "Ne kadar büyürsek büyüyelim, ilk aradığımız hep o.\n\nEmeği ödenmez tüm annelerin ve anne yüreği taşıyan herkesin Anneler Günü kutlu olsun. Bugün annenizi aramayı unutmayın.",
+      "hashtags": ["#annelergünü", "#iyikivarsınanne", "#üsküdar"]
+    },
+    {
+      "id": "kurban-bayrami", "date": "table:kurban_bayrami", "type": "kutlama",
+      "post": {"headline": "Kurban Bayramınız Mübarek Olsun", "subline": "Paylaştıkça çoğalan bir bayram dileriz.", "background": "", "scene": "Turkish delight and coffee served on an ornate copper tray, warm festive light"},
+      "story": {"headline": "İyi Bayramlar", "subline": "Aileniz ve sevdiklerinizle huzur dolu günler dileriz.", "background": "", "scene": "tall view of the Bosphorus at sunrise with a mosque silhouette and seagulls, golden sky"},
+      "caption": "Paylaşmanın ve dayanışmanın bayramı geldi.\n\nSizin ve sevdiklerinizin Kurban Bayramı'nı kutlar; sağlık, huzur ve bereket dileriz.\n\nİyi bayramlar!",
+      "hashtags": ["#kurbanbayramı", "#iyibayramlar", "#üsküdar", "#acıbadem"]
+    },
+    {
+      "id": "19-mayis", "date": "05-19", "type": "kutlama",
+      "post": {"headline": "19 Mayıs Kutlu Olsun", "subline": "Atatürk'ü Anma, Gençlik ve Spor Bayramı", "background": "flag", "scene": ""},
+      "story": {"headline": "Gelecek Gençlerin Ellerinde", "subline": "19 Mayıs Gençlik ve Spor Bayramı kutlu olsun.", "background": "", "scene": "tall view of a bright sunrise over the sea with a lone ferry on the horizon, hopeful mood, no people"},
+      "caption": "Samsun'da yakılan bağımsızlık ateşi bugün gençlerin azminde yaşıyor.\n\nGazi Mustafa Kemal Atatürk'ü saygı ve minnetle anıyor, 19 Mayıs Atatürk'ü Anma, Gençlik ve Spor Bayramı'nı kutluyoruz.",
+      "hashtags": ["#19mayıs", "#gençlikvesporbayramı", "#atatürk"]
+    },
+    {
+      "id": "babalar-gunu", "date": "nth:6:7:3", "type": "kutlama",
+      "post": {"headline": "Babalar Günü Kutlu Olsun", "subline": "Arkamızda dağ gibi duran tüm babalara.", "background": "", "scene": "a wrapped gift box with a navy ribbon and a vintage wristwatch on a wooden table, warm light"},
+      "story": {"headline": "İyi ki Varsın Baba", "subline": "Tüm babaların Babalar Günü kutlu olsun.", "background": "", "scene": "a Turkish father and his adult son laughing together on the Üsküdar waterfront at sunset, full height composition"},
+      "caption": "Az konuşur, çok düşünür, hep yanımızda olur.\n\nTüm babaların ve baba yüreği taşıyan herkesin Babalar Günü kutlu olsun.",
+      "hashtags": ["#babalargünü", "#iyikivarsınbaba", "#üsküdar"]
+    },
+    {
+      "id": "15-temmuz", "date": "07-15", "type": "anma",
+      "post": {"headline": "Şehitlerimizi Saygıyla Anıyoruz", "subline": "15 Temmuz Demokrasi ve Milli Birlik Günü", "background": "flag", "scene": ""},
+      "story": {"headline": "15 Temmuz'u Unutmadık", "subline": "Demokrasi ve Milli Birlik Günü", "background": "dark", "scene": ""},
+      "caption": "15 Temmuz Demokrasi ve Milli Birlik Günü'nde hayatını kaybeden şehitlerimizi rahmetle, gazilerimizi minnetle anıyoruz.",
+      "hashtags": ["#15temmuz", "#demokrasivemillibirlikgünü"]
+    },
+    {
+      "id": "30-agustos", "date": "08-30", "type": "kutlama",
+      "post": {"headline": "30 Ağustos Kutlu Olsun", "subline": "Zafer Bayramı", "background": "flag", "scene": ""},
+      "story": {"headline": "Zafer Bayramımız Kutlu Olsun", "subline": "Kahramanlarımızı minnetle anıyoruz.", "background": "", "scene": "tall view of golden wheat hills in Anatolia at sunrise under a dramatic glowing sky, no people"},
+      "caption": "Bağımsızlığımızın mührü olan Büyük Zafer'in yıl dönümü kutlu olsun.\n\nBaşta Başkomutan Gazi Mustafa Kemal Atatürk olmak üzere tüm kahramanlarımızı saygı ve minnetle anıyoruz.",
+      "hashtags": ["#30ağustos", "#zaferbayramı", "#atatürk"]
+    },
+    {
+      "id": "29-ekim", "date": "10-29", "type": "kutlama",
+      "post": {"headline": "Cumhuriyet Bayramı Kutlu Olsun", "subline": "Yaşasın Cumhuriyet!", "background": "flag", "scene": ""},
+      "story": {"headline": "Yaşasın Cumhuriyet", "subline": "29 Ekim Cumhuriyet Bayramımız kutlu olsun.", "background": "", "scene": "tall view of red and white fireworks over the Bosphorus at night, reflections on the water"},
+      "caption": "\"En büyük eserim\" dediği Cumhuriyet'i bize emanet eden Gazi Mustafa Kemal Atatürk'ü ve silah arkadaşlarını minnetle anıyoruz.\n\n29 Ekim Cumhuriyet Bayramımız kutlu olsun. Yaşasın Cumhuriyet!",
+      "hashtags": ["#29ekim", "#cumhuriyetbayramı", "#yaşasıncumhuriyet", "#atatürk"]
+    },
+    {
+      "id": "10-kasim", "date": "11-10", "type": "anma",
+      "post": {"headline": "Saygı ve Özlemle Anıyoruz", "subline": "Gazi Mustafa Kemal Atatürk, 10 Kasım", "background": "dark", "scene": ""},
+      "story": {"headline": "İzindeyiz", "subline": "10 Kasım Atatürk'ü Anma Günü", "background": "dark", "scene": ""},
+      "caption": "Cumhuriyetimizin kurucusu Gazi Mustafa Kemal Atatürk'ü, aramızdan ayrılışının yıl dönümünde saygı, minnet ve özlemle anıyoruz.",
+      "hashtags": ["#10kasım", "#atatürk", "#saygıveözlemle"]
+    },
+    {
+      "id": "ogretmenler-gunu", "date": "11-24", "type": "kutlama",
+      "post": {"headline": "Öğretmenler Günü Kutlu Olsun", "subline": "Yolumuzu aydınlatan tüm öğretmenlere.", "background": "", "scene": "a red apple, a stack of plain books and a small vase of daisies on a wooden school desk, soft daylight"},
+      "story": {"headline": "İyi ki Varsınız Öğretmenim", "subline": "24 Kasım Öğretmenler Günü kutlu olsun.", "background": "", "scene": "a smiling Turkish teacher standing in a bright empty classroom holding flowers, full height composition"},
+      "caption": "Hepimizin hayatında adını unutmadığı bir öğretmeni vardır.\n\nBaşta Başöğretmen Mustafa Kemal Atatürk olmak üzere tüm öğretmenlerimize teşekkür ederiz. 24 Kasım Öğretmenler Günü kutlu olsun.",
+      "hashtags": ["#24kasım", "#öğretmenlergünü", "#üsküdar"]
+    }
+  ]
+}

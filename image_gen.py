@@ -83,11 +83,10 @@ def frame_instruction(size: tuple[int, int]) -> str:
 def build_image_prompt(scene: str, visual: str | None = None, size: tuple[int, int] | None = None) -> str:
     style = normalize_visual(visual)
     scene = scene.strip() or DEFAULT_SCENES[style]
-    parts = [scene, VISUAL_STYLES[style], IMAGE_PROMPT_BANS]
+    parts = [frame_instruction(size)] if size is not None else []
+    parts.extend((scene, VISUAL_STYLES[style], IMAGE_PROMPT_BANS))
     if style == "people" or any(word in scene.lower() for word in PEOPLE_WORDS):
         parts.append(PEOPLE_RULE)
-    if size is not None:
-        parts.append(frame_instruction(size))
     return ", ".join(parts)
 
 
@@ -245,10 +244,33 @@ def generate_ai_image(scene: str, size: tuple[int, int], visual: str | None = No
         return None
 
 
-CLOUDFLARE_DEFAULT_MODEL = "@cf/black-forest-labs/flux-1-schnell"
+# Free quota: 10,000 neurons a day. One image costs about 1,500 neurons with klein-9b, 200 with klein-4b,
+# and 5,000-7,500 with flux-2-dev, which cannot cover a story and a carousel on the same day.
+CLOUDFLARE_DEFAULT_MODEL = "@cf/black-forest-labs/flux-2-klein-9b"
+CLOUDFLARE_BACKUP_MODEL = "@cf/black-forest-labs/flux-2-klein-4b"
+FLUX2_DEV_STEPS = 25
+_DRAFT_MODELS = ("flux-1-schnell", "flux-2-klein-4b")
 CLOUDFLARE_PROMPT_LIMIT = 2048
 CLOUDFLARE_ATTEMPTS = 3
 CLOUDFLARE_RETRY_SECONDS = 6
+
+
+def resolve_cloudflare_model(configured: str) -> str:
+    """Replace draft or square-only settings with the default model."""
+    model = configured.strip() or CLOUDFLARE_DEFAULT_MODEL
+    if any(marker in model.lower() for marker in _DRAFT_MODELS):
+        print(
+            f"Note: '{model}' renders a fast draft — "
+            f"using {CLOUDFLARE_DEFAULT_MODEL} for a detailed image at this frame size."
+        )
+        return CLOUDFLARE_DEFAULT_MODEL
+    return model
+
+
+def _is_permanent_cloudflare_error(error: str) -> bool:
+    """Asking the same model again cannot fix a rejected input or a used-up daily quota."""
+    lowered = error.lower()
+    return any(marker in lowered for marker in ("bad input", "neurons", "allocation", "authentication", "no such model"))
 
 
 def generate_cloudflare_image(
@@ -259,19 +281,22 @@ def generate_cloudflare_image(
     token = config.env("CLOUDFLARE_API_TOKEN")
     if not account or not token:
         return None
-    model = config.env("CLOUDFLARE_IMAGE_MODEL", CLOUDFLARE_DEFAULT_MODEL)
+    preferred = resolve_cloudflare_model(config.env("CLOUDFLARE_IMAGE_MODEL", CLOUDFLARE_DEFAULT_MODEL))
     prompt = build_image_prompt(scene, visual, size)[:CLOUDFLARE_PROMPT_LIMIT]
     width, height = generation_size(size)
-    for attempt in range(1, CLOUDFLARE_ATTEMPTS + 1):
-        image, error = _cloudflare_request(account, token, model, prompt, width, height)
-        accepted = accept_frame(image, size, "Cloudflare")
-        if accepted is not None:
-            return accepted
-        if image is not None:
-            error = "wrong aspect ratio"
-        print(f"Warning: Cloudflare image attempt {attempt}/{CLOUDFLARE_ATTEMPTS} failed — {error}")
-        if attempt < CLOUDFLARE_ATTEMPTS:
-            time.sleep(CLOUDFLARE_RETRY_SECONDS * attempt)
+    for model in dict.fromkeys((preferred, CLOUDFLARE_BACKUP_MODEL)):
+        for attempt in range(1, CLOUDFLARE_ATTEMPTS + 1):
+            image, error = _cloudflare_request(account, token, model, prompt, width, height)
+            if image is not None:
+                accepted = accept_frame(image, size, "Cloudflare")
+                if accepted is not None:
+                    return accepted
+                break
+            print(f"Warning: Cloudflare {model} attempt {attempt}/{CLOUDFLARE_ATTEMPTS} failed — {error}")
+            if _is_permanent_cloudflare_error(error):
+                break
+            if attempt < CLOUDFLARE_ATTEMPTS:
+                time.sleep(CLOUDFLARE_RETRY_SECONDS * attempt)
     return None
 
 
@@ -282,14 +307,17 @@ def _cloudflare_request(
     try:
         if "flux-2" in model:
             # FLUX.2 requires multipart and honors width/height (256–1920).
+            fields = {
+                "prompt": (None, prompt),
+                "width": (None, str(width)),
+                "height": (None, str(height)),
+            }
+            if model.endswith("flux-2-dev"):
+                fields["steps"] = (None, str(FLUX2_DEV_STEPS))
             response = requests.post(
                 url,
                 headers={"Authorization": f"Bearer {token}"},
-                files={
-                    "prompt": (None, prompt),
-                    "width": (None, str(width)),
-                    "height": (None, str(height)),
-                },
+                files=fields,
                 timeout=120,
             )
         else:
@@ -400,8 +428,11 @@ def fallback_background(size: tuple[int, int], pillar: str = "") -> Image.Image:
     glow = glow.filter(ImageFilter.GaussianBlur(width * 0.12))
     image = Image.composite(Image.new("RGB", size, config.BRAND_BLUE), image, glow)
 
+    if pillar == "ozel_gun":
+        return image  # A greeting needs no service icon.
+
     draw = ImageDraw.Draw(image)
-    cx, cy = width / 2, height * 0.38
+    cx, cy = width / 2, height * (0.27 if height / width > 1.5 else 0.33)
     radius = width * 0.2
     stroke = max(6, int(width * 0.012))
     draw.ellipse([cx - radius, cy - radius, cx + radius, cy + radius], outline=config.BRAND_WHITE, width=stroke)
@@ -411,6 +442,49 @@ def fallback_background(size: tuple[int, int], pillar: str = "") -> Image.Image:
         start=110, end=200, fill=config.BRAND_RED, width=stroke,
     )
     return image
+
+
+def _crescent_star_mask(size: tuple[int, int], flag_height: float, center: tuple[float, float]) -> Image.Image:
+    """Crescent and star in the proportions of the Turkish Flag Law. Image models often draw them wrong."""
+    scale = 2
+    mask = Image.new("L", (size[0] * scale, size[1] * scale), 0)
+    draw = ImageDraw.Draw(mask)
+    g = flag_height * scale
+    outer_r, inner_r, star_r = g * 0.25, g * 0.2, g * 0.125
+    star_dx = 0.0625 * g - inner_r + g / 3 + star_r  # From the outer circle's centre.
+    span_left, span_right = -outer_r, star_dx + star_r
+    cx = center[0] * scale - (span_left + span_right) / 2
+    cy = center[1] * scale
+
+    def circle(x: float, r: float, fill: int) -> None:
+        draw.ellipse([x - r, cy - r, x + r, cy + r], fill=fill)
+
+    circle(cx, outer_r, 255)
+    circle(cx + 0.0625 * g, inner_r, 0)
+    points = []
+    for i in range(10):
+        radius = star_r if i % 2 == 0 else star_r * 0.381966
+        angle = math.pi + i * math.pi / 5  # One point faces the crescent.
+        points.append((cx + star_dx + radius * math.cos(angle), cy + radius * math.sin(angle)))
+    draw.polygon(points, fill=255)
+    return mask.resize(size, Image.Resampling.LANCZOS)
+
+
+def drawn_background(name: str, size: tuple[int, int]) -> Image.Image:
+    """'flag': red with the crescent and star. 'dark': a sober version for days of remembrance."""
+    if name not in ("flag", "dark"):
+        raise ValueError(f"unknown drawn background '{name}'")
+    width, height = size
+    flag = name == "flag"
+    top, bottom = (config.FLAG_RED, (170, 5, 16)) if flag else ((46, 48, 54), (14, 15, 18))
+    image = Image.new("RGB", size)
+    draw = ImageDraw.Draw(image)
+    for y in range(height):
+        draw.line([(0, y), (width, y)], fill=_lerp(top, bottom, y / height))
+    mask = _crescent_star_mask(size, width * 0.95, (width / 2, height * 0.36))
+    if not flag:
+        mask = mask.point(lambda value: int(value * 0.55))
+    return Image.composite(Image.new("RGB", size, (255, 255, 255)), image, mask)
 
 
 def _draw_icon(draw: ImageDraw.ImageDraw, pillar: str, cx: float, cy: float, s: float, w: int) -> None:
@@ -466,18 +540,25 @@ def get_slide_image(
     visual: str | None = None,
 ) -> SlideImage:
     style = normalize_visual(visual)
-    photo = None if style == "digital" else select_photo(photo_tags, usage, exclude)
-    if photo is not None:
-        try:
-            opened = Image.open(photo).convert("RGB")
-        except OSError:
-            print(f"Warning: could not open {photo.name} — trying the next source.")
-        else:
+    skip = set(exclude or set())
+    if style != "digital":
+        while True:
+            photo = select_photo(photo_tags, usage, skip)
+            if photo is None:
+                break
+            rel = _rel(photo)
+            try:
+                opened = Image.open(photo).convert("RGB")
+            except OSError:
+                print(f"Warning: could not open {photo.name} — trying the next photo.")
+                skip.add(rel)
+                continue
             other = config.POST_SIZE if size == config.STORY_SIZE else config.STORY_SIZE
             if aspect_matches(opened, other) and not aspect_matches(opened, size):
                 print(f"Warning: {photo.name} belongs to the other format — not cropping it into this one.")
-            else:
-                return SlideImage(opened, "photo", _rel(photo))
+                skip.add(rel)
+                continue
+            return SlideImage(opened, "photo", rel)
 
     generated = generate_ai_image(scene, size, style)
     if generated is not None:
