@@ -1,18 +1,6 @@
 {
   "entries": [
     {
-      "topic_id": "cta-ekip-basvurusu",
-      "pillar": "cta_kampanya",
-      "format": "story",
-      "headline": "Ekibiniz İçin Toplu Başvuru Kolaylığı",
-      "headlines": [
-        "Ekibiniz İçin Toplu Başvuru Kolaylığı"
-      ],
-      "fingerprint": "cta-ekip-basvurusu::ekibiniz için toplu başvuru kolaylığı",
-      "photos": [],
-      "published_at": "2026-10-27T13:01:19+00:00"
-    },
-    {
       "topic_id": "konum-yetkili-merkez",
       "pillar": "konum_guven",
       "format": "story",
@@ -359,6 +347,21 @@
       "fingerprint": "eimza-edevlet::e devlet işlemlerinizi evden çözmek ister misiniz",
       "photos": [],
       "published_at": "2026-12-28T11:41:56+00:00"
+    },
+    {
+      "topic_id": "sss-kep-zorunlu-mu",
+      "pillar": "sss",
+      "format": "story",
+      "headline": "Şirketiniz İçin KEP Adresi Zorunlu mu?",
+      "headlines": [
+        "Şirketiniz İçin KEP Adresi Zorunlu mu?"
+      ],
+      "fingerprint": "sss-kep-zorunlu-mu::şirketiniz için kep adresi zorunlu mu",
+      "photos": [],
+      "places": [
+        "kiz-kulesi"
+      ],
+      "published_at": "2026-12-28T11:57:57+00:00"
     }
   ]
 }
