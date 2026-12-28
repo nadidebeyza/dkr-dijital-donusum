@@ -14,10 +14,11 @@ from pathlib import Path
 from typing import Any
 
 import requests
-from PIL import Image, ImageDraw
+from PIL import Image, ImageChops, ImageDraw, ImageStat
 
 import config
-from skyline_art import draw_scene
+from skyline_art import OBJECT_WORDS, draw_scene
+from visual_world import PLACES
 
 DRAWN_SCENE = "drawn scene"
 PHOTO_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp"}
@@ -39,10 +40,9 @@ VISUAL_STYLES = {
         "main subject in the upper two thirds"
     ),
     "world": (
-        "cinematic photorealistic blue hour scene with one surreal luminous object made of fine glass and light, "
-        "deep navy and teal sky, warm golden window lights, royal blue glow, one tiny red light accent, "
-        "clean uncluttered composition, no people, no skyscrapers, calm empty sky in the upper right corner, "
-        "premium film still quality, vertical composition, main subject in the upper two thirds"
+        "premium flat graphic illustration, clean geometric shapes, smooth gradients, crisp edges, "
+        "deep navy to warm peach dusk sky, warm golden windows, royal blue glow, small red accents, "
+        "not a photograph, no people, no skyscrapers, vertical composition"
     ),
     "still": (
         "minimalist editorial still life photograph, no people, few carefully placed objects, soft window light and "
@@ -288,6 +288,47 @@ def resolve_cloudflare_model(configured: str) -> str:
     return model
 
 
+REFERENCE_LONGEST = 504  # Cloudflare only accepts reference images smaller than 512x512.
+MAX_REFERENCE_DIFFERENCE = 42  # Mean difference per colour channel, 0-255.
+
+
+def build_refine_prompt(place: str, symbol: str) -> str:
+    """Ask for a richer version of the drawing, not for a new picture."""
+    parts = [
+        "Redraw image 0 as a more refined, richly detailed premium graphic illustration",
+        "keep exactly the same composition, camera, colors, landmark shape, object and position of everything",
+    ]
+    if place in PLACES:
+        parts.append(f"the place is {PLACES[place]}")
+    if symbol in OBJECT_WORDS:
+        parts.append(f"the glowing object is {OBJECT_WORDS[symbol]}, with realistic glass refraction and soft light")
+    parts.append(
+        "add finer architectural details, layered clouds, delicate water reflections and soft atmospheric light, "
+        "keep the lower third dark and calm"
+    )
+    parts.extend((VISUAL_STYLES["world"], IMAGE_PROMPT_BANS))
+    return ", ".join(parts)
+
+
+def resembles(image: Image.Image, reference: Image.Image) -> bool:
+    """False when the model ignored the drawing and invented another picture."""
+    grid = (18, 24)
+    pair = [item.convert("RGB").resize(grid, Image.Resampling.BOX) for item in (image, reference)]
+    means = ImageStat.Stat(ImageChops.difference(*pair)).mean
+    return sum(means) / 3 <= MAX_REFERENCE_DIFFERENCE
+
+
+def refine_drawing(drawing: Image.Image, place: str, symbol: str) -> Image.Image | None:
+    """The drawing, worked out in more detail by the image model. None when it is unavailable or strays."""
+    refined = generate_cloudflare_image(
+        "", drawing.size, "world", prompt=build_refine_prompt(place, symbol), reference=drawing
+    )
+    if refined is not None and not resembles(refined, drawing):
+        print("Note: the AI version strayed from the drawing — keeping the drawing.")
+        return None
+    return refined
+
+
 def _is_permanent_cloudflare_error(error: str) -> bool:
     """Asking the same model again cannot fix a rejected input or a used-up daily quota."""
     lowered = error.lower()
@@ -295,7 +336,12 @@ def _is_permanent_cloudflare_error(error: str) -> bool:
 
 
 def generate_cloudflare_image(
-    scene: str, size: tuple[int, int], visual: str | None = None
+    scene: str,
+    size: tuple[int, int],
+    visual: str | None = None,
+    *,
+    prompt: str = "",
+    reference: Image.Image | None = None,
 ) -> Image.Image | None:
     """Cloudflare Workers AI. The bitmap must already match the story or post frame."""
     account = config.env("CLOUDFLARE_ACCOUNT_ID")
@@ -303,11 +349,11 @@ def generate_cloudflare_image(
     if not account or not token:
         return None
     preferred = resolve_cloudflare_model(config.env("CLOUDFLARE_IMAGE_MODEL", CLOUDFLARE_DEFAULT_MODEL))
-    prompt = build_image_prompt(scene, visual, size)[:CLOUDFLARE_PROMPT_LIMIT]
+    prompt = (prompt or build_image_prompt(scene, visual, size))[:CLOUDFLARE_PROMPT_LIMIT]
     width, height = generation_size(size)
     for model in dict.fromkeys((preferred, CLOUDFLARE_BACKUP_MODEL)):
         for attempt in range(1, CLOUDFLARE_ATTEMPTS + 1):
-            image, error = _cloudflare_request(account, token, model, prompt, width, height)
+            image, error = _cloudflare_request(account, token, model, prompt, width, height, reference)
             if image is not None:
                 accepted = accept_frame(image, size, "Cloudflare")
                 if accepted is not None:
@@ -322,7 +368,13 @@ def generate_cloudflare_image(
 
 
 def _cloudflare_request(
-    account: str, token: str, model: str, prompt: str, width: int, height: int
+    account: str,
+    token: str,
+    model: str,
+    prompt: str,
+    width: int,
+    height: int,
+    reference: Image.Image | None = None,
 ) -> tuple[Image.Image | None, str]:
     url = f"https://api.cloudflare.com/client/v4/accounts/{account}/ai/run/{model}"
     try:
@@ -335,6 +387,12 @@ def _cloudflare_request(
             }
             if model.endswith("flux-2-dev"):
                 fields["steps"] = (None, str(FLUX2_DEV_STEPS))
+            if reference is not None:
+                small = reference.copy()
+                small.thumbnail((REFERENCE_LONGEST, REFERENCE_LONGEST), Image.Resampling.LANCZOS)
+                buffer = io.BytesIO()
+                small.save(buffer, format="PNG")
+                fields["input_image_0"] = ("drawing.png", buffer.getvalue(), "image/png")
             response = requests.post(
                 url,
                 headers={"Authorization": f"Bearer {token}"},
@@ -489,6 +547,12 @@ def get_slide_image(
     symbol: str = "",
 ) -> SlideImage:
     style = normalize_visual(visual)
+    if style == "world":
+        # The house style: always the drawing, refined by AI while the free daily quota lasts.
+        drawing = draw_scene(size, place, symbol)
+        refined = refine_drawing(drawing, place, symbol) if config.PICTURE_SOURCE == "ai" else None
+        return SlideImage(refined, "cloudflare") if refined is not None else SlideImage(drawing, DRAWN_SCENE)
+
     skip = set(exclude or set())
     if style != "digital":
         while True:
@@ -508,9 +572,6 @@ def get_slide_image(
                 skip.add(rel)
                 continue
             return SlideImage(opened, "photo", rel)
-
-    if config.PICTURE_SOURCE == "drawn":
-        return SlideImage(draw_scene(size, place, symbol), DRAWN_SCENE)
 
     generated = generate_ai_image(scene, size, style)
     if generated is not None:

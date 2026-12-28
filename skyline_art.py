@@ -353,6 +353,18 @@ OBJECTS: dict[str, Callable] = {
     "shield": _shield,
     "phone": _phone,
 }
+# What each object is, for the image model that refines the drawing.
+OBJECT_WORDS: dict[str, str] = {
+    "envelope": "a translucent glass envelope with a round red seal",
+    "pen": "a translucent glass pen drawing one golden line of light",
+    "steps": "four translucent glass tiles rising like steps, the last one with a check mark",
+    "team": "a glass envelope connected by thin lines to five small glass folders",
+    "bubble": "a translucent glass speech bubble with a small envelope inside",
+    "pin": "a translucent glass map pin with a round red centre",
+    "hourglass": "a translucent glass hourglass with golden sand and red caps",
+    "shield": "a translucent glass shield with a round red check mark seal",
+    "phone": "a translucent glass smartphone with an envelope in front of it",
+}
 PILLAR_OBJECTS: dict[str, str] = {
     "kep_bilgi": "envelope",
     "eimza_bilgi": "pen",
@@ -398,6 +410,9 @@ def draw_scene(size: tuple[int, int], place: str = "", symbol: str = "", seed: i
     story = size[1] / size[0] > 1.5
     horizon = int(h * (0.47 if story else 0.53))
     landmark, at_x = LANDMARKS.get(place, LANDMARKS["kiz-kulesi"])
+    object_x, ferry_x = 0.36, 0.24
+    if story:  # The logo hangs top left on a story, so the picture is laid out the other way round.
+        at_x, object_x, ferry_x = 1 - at_x, 1 - object_x, 1 - ferry_x
 
     column = Image.new("RGB", (1, h))
     for y in range(h):
@@ -468,12 +483,12 @@ def draw_scene(size: tuple[int, int], place: str = "", symbol: str = "", seed: i
         length = (0.006 + 0.03 * t) * w
         d.line([(x - length, y), (x + length, y)], fill=_mix((255, 196, 142), (60, 92, 146), min(1.0, t * 1.5)), width=max(2, int(w * 0.0011)))
     if place not in ("kuzguncuk", "moda-tramvay"):
-        _ferry(d, 0.24 * w, horizon + 0.016 * w, w)
+        _ferry(d, ferry_x * w, horizon + 0.016 * w, w)
 
     # The object, with its bloom and a reflection.
     draw_object = OBJECTS.get(symbol)
     if draw_object:
-        ox, oy, reach = 0.36 * w, horizon * (0.58 if story else 0.45), w * (0.23 if story else 0.2)
+        ox, oy, reach = object_x * w, horizon * (0.58 if story else 0.45), w * (0.23 if story else 0.2)
         layer = Image.new("RGBA", (w, h), (0, 0, 0, 0))
         draw_object(layer, ox, oy, reach, max(3, int(w * 0.0042)))
         light = Image.new("RGB", (w, h))

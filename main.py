@@ -155,7 +155,7 @@ def render_plan(plan: ContentPlan, kind: Kind, out_dir: Path) -> tuple[list[Path
         sources.append(source)
         print(f"Slide {len(sources)}: {slide.visual} visual from {source.source}")
     if len({source.source == DRAWN_SCENE for source in sources}) > 1:
-        # Half photo, half drawing looks careless, so the whole post is drawn.
+        # Two levels of detail in one post look careless, so the whole post is drawn.
         print("Note: not every slide got an AI image — drawing the whole post in one style.")
         used.clear()
         sources = [
