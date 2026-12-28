@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import base64
 import os
+import time
 from pathlib import Path
 from typing import Callable
 
@@ -45,6 +47,62 @@ def _verify_public_image_url(url: str) -> bool:
             return True
         return False
     return False
+
+
+GITHUB_MEDIA_BRANCH = "instagram-media"
+GITHUB_PROBE_ATTEMPTS = 5
+GITHUB_PROBE_SECONDS = 2
+
+
+def _upload_to_github(file_path: Path) -> str:
+    """
+    Serve the image from this repository's raw URL (the repository must be public).
+
+    Each upload is a single-file commit without a parent. The media branch is moved to it,
+    so main and the size of a normal checkout are not affected.
+    """
+    token = os.getenv("GITHUB_TOKEN", "").strip()
+    repo = os.getenv("GITHUB_REPOSITORY", "").strip()
+    if not token or not repo:
+        raise ValueError("GITHUB_TOKEN or GITHUB_REPOSITORY is not set")
+    print("Uploading image to GitHub...")
+    api = f"{os.getenv('GITHUB_API_URL', 'https://api.github.com')}/repos/{repo}/git"
+    headers = {"Authorization": f"Bearer {token}", "Accept": "application/vnd.github+json"}
+
+    def create(kind: str, payload: dict) -> str:
+        response = requests.post(f"{api}/{kind}", json=payload, headers=headers, timeout=60)
+        response.raise_for_status()
+        return response.json()["sha"]
+
+    content = base64.b64encode(file_path.read_bytes()).decode("ascii")
+    blob = create("blobs", {"content": content, "encoding": "base64"})
+    entry = {"path": file_path.name, "mode": "100644", "type": "blob", "sha": blob}
+    tree = create("trees", {"tree": [entry]})
+    commit = create("commits", {"message": f"Host {file_path.name}", "tree": tree, "parents": []})
+
+    response = requests.patch(
+        f"{api}/refs/heads/{GITHUB_MEDIA_BRANCH}",
+        json={"sha": commit, "force": True},
+        headers=headers,
+        timeout=60,
+    )
+    if response.status_code in {404, 422}:  # The branch does not exist yet.
+        response = requests.post(
+            f"{api}/refs",
+            json={"ref": f"refs/heads/{GITHUB_MEDIA_BRANCH}", "sha": commit},
+            headers=headers,
+            timeout=60,
+        )
+    response.raise_for_status()
+
+    url = f"https://raw.githubusercontent.com/{repo}/{commit}/{file_path.name}"
+    for attempt in range(1, GITHUB_PROBE_ATTEMPTS + 1):
+        if _verify_public_image_url(url):
+            break
+        if attempt < GITHUB_PROBE_ATTEMPTS:
+            time.sleep(GITHUB_PROBE_SECONDS)
+    print(f"Hosted at GitHub — {url}")
+    return url
 
 
 def _upload_to_catbox(file_path: Path) -> str:
@@ -106,13 +164,14 @@ def get_public_image_url(file_path: Path) -> str:
     """
     Upload and return an Instagram-compatible direct image URL.
 
-    Uses IMAGE_PUBLIC_BASE_URL when set, otherwise Catbox → Litterbox → Uguu.
+    Uses IMAGE_PUBLIC_BASE_URL when set, otherwise GitHub → Catbox → Litterbox → Uguu.
     """
     base_url = os.getenv("IMAGE_PUBLIC_BASE_URL", "").rstrip("/")
     if base_url:
         return f"{base_url}/{file_path.name}"
 
     uploaders: list[tuple[str, Callable[[Path], str]]] = [
+        ("GitHub", _upload_to_github),
         ("Catbox", _upload_to_catbox),
         ("Litterbox", _upload_to_litterbox),
         ("Uguu", _upload_to_uguu),
