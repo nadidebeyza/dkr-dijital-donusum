@@ -1,4 +1,4 @@
-"""Slide backgrounds: real photo library, Gemini image model, Cloudflare Workers AI, then a branded fallback."""
+"""Slide backgrounds: real photo library, Gemini image model, Cloudflare Workers AI, then a drawn scene."""
 
 from __future__ import annotations
 
@@ -14,10 +14,12 @@ from pathlib import Path
 from typing import Any
 
 import requests
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image, ImageDraw
 
 import config
+from skyline_art import draw_scene
 
+DRAWN_SCENE = "drawn scene"
 PHOTO_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp"}
 
 VISUAL_STYLES = {
@@ -218,7 +220,7 @@ def _available_image_model() -> str | None:
     if discovered:
         print(f"Using image model '{discovered}' (discovered from the API model list).")
     else:
-        print("Warning: no image model available for this API key — using fallback backgrounds.")
+        print("Warning: no image model available for this API key — using drawn scenes.")
     return discovered
 
 
@@ -432,37 +434,6 @@ def _lerp(a: tuple[int, int, int], b: tuple[int, int, int], t: float) -> tuple[i
     return tuple(int(a[i] + (b[i] - a[i]) * t) for i in range(3))  # type: ignore[return-value]
 
 
-def fallback_background(size: tuple[int, int], pillar: str = "") -> Image.Image:
-    """Plain branded background with a simple line icon for the pillar."""
-    width, height = size
-    image = Image.new("RGB", size, config.BRAND_NAVY_DARK)
-    draw = ImageDraw.Draw(image)
-    for y in range(height):
-        draw.line([(0, y), (width, y)], fill=_lerp(config.BRAND_NAVY, config.BRAND_NAVY_DARK, y / height))
-
-    glow = Image.new("L", size, 0)
-    ImageDraw.Draw(glow).ellipse(
-        [width * 0.15, height * 0.12, width * 1.1, height * 0.62], fill=110
-    )
-    glow = glow.filter(ImageFilter.GaussianBlur(width * 0.12))
-    image = Image.composite(Image.new("RGB", size, config.BRAND_BLUE), image, glow)
-
-    if pillar == "ozel_gun":
-        return image  # A greeting needs no service icon.
-
-    draw = ImageDraw.Draw(image)
-    cx, cy = width / 2, height * (0.27 if height / width > 1.5 else 0.33)
-    radius = width * 0.2
-    stroke = max(6, int(width * 0.012))
-    draw.ellipse([cx - radius, cy - radius, cx + radius, cy + radius], outline=config.BRAND_WHITE, width=stroke)
-    _draw_icon(draw, pillar, cx, cy, radius * 0.55, stroke)
-    draw.arc(
-        [cx - radius * 1.25, cy - radius * 1.25, cx + radius * 1.25, cy + radius * 1.25],
-        start=110, end=200, fill=config.BRAND_RED, width=stroke,
-    )
-    return image
-
-
 def _crescent_star_mask(size: tuple[int, int], flag_height: float, center: tuple[float, float]) -> Image.Image:
     """Crescent and star in the proportions of the Turkish Flag Law. Image models often draw them wrong."""
     scale = 2
@@ -506,57 +477,16 @@ def drawn_background(name: str, size: tuple[int, int]) -> Image.Image:
     return Image.composite(Image.new("RGB", size, (255, 255, 255)), image, mask)
 
 
-def _draw_icon(draw: ImageDraw.ImageDraw, pillar: str, cx: float, cy: float, s: float, w: int) -> None:
-    color = config.BRAND_WHITE
-    if pillar in ("kep_bilgi", "cta_kampanya"):
-        box = [cx - s, cy - s * 0.65, cx + s, cy + s * 0.65]
-        draw.rectangle(box, outline=color, width=w)
-        draw.line([(box[0], box[1]), (cx, cy + s * 0.1), (box[2], box[1])], fill=color, width=w, joint="curve")
-    elif pillar == "eimza_bilgi":
-        draw.line([(cx - s, cy + s * 0.7), (cx + s * 0.8, cy - s * 0.9)], fill=color, width=w * 2)
-        draw.line([(cx - s, cy + s), (cx + s, cy + s)], fill=color, width=w)
-    elif pillar == "basvuru_sureci":
-        for i in range(3):
-            y = cy - s * 0.6 + i * s * 0.6
-            draw.line([(cx - s, y), (cx - s * 0.75, y + s * 0.2), (cx - s * 0.4, y - s * 0.2)], fill=color, width=w)
-            draw.line([(cx - s * 0.15, y), (cx + s, y)], fill=color, width=w)
-    elif pillar == "kurumsal":
-        draw.rectangle([cx - s * 0.7, cy - s, cx + s * 0.7, cy + s], outline=color, width=w)
-        for row in range(3):
-            for col in range(2):
-                x = cx - s * 0.35 + col * s * 0.5
-                y = cy - s * 0.65 + row * s * 0.5
-                draw.rectangle([x - s * 0.1, y, x + s * 0.1, y + s * 0.22], fill=color)
-    elif pillar == "konum_guven":
-        draw_pin(draw, cx, cy - s * 0.2, s * 1.6, color)
-    else:
-        draw.arc([cx - s * 0.6, cy - s, cx + s * 0.6, cy + s * 0.2], start=180, end=60, fill=color, width=w)
-        draw.line([(cx + s * 0.3, cy - s * 0.1), (cx, cy + s * 0.35)], fill=color, width=w)
-        draw.ellipse([cx - w, cy + s * 0.7 - w, cx + w, cy + s * 0.7 + w], fill=color)
-
-
-def draw_pin(draw: ImageDraw.ImageDraw, cx: float, cy: float, height: float, color) -> None:
-    """Map pin: circle head with a pointed tail; (cx, cy) is the head centre."""
-    r = height * 0.32
-    tip = (cx, cy + height * 0.68)
-    angle = math.radians(35)
-    left = (cx - r * math.cos(angle), cy + r * math.sin(angle))
-    right = (cx + r * math.cos(angle), cy + r * math.sin(angle))
-    draw.ellipse([cx - r, cy - r, cx + r, cy + r], fill=color)
-    draw.polygon([left, right, tip], fill=color)
-    hole = r * 0.42
-    draw.ellipse([cx - hole, cy - hole, cx + hole, cy + hole], fill=config.BRAND_RED)
-
-
 def get_slide_image(
     *,
     scene: str,
     photo_tags: list[str],
-    pillar: str,
     size: tuple[int, int],
     usage: dict[str, int],
     exclude: set[str] | None = None,
     visual: str | None = None,
+    place: str = "",
+    symbol: str = "",
 ) -> SlideImage:
     style = normalize_visual(visual)
     skip = set(exclude or set())
@@ -579,6 +509,9 @@ def get_slide_image(
                 continue
             return SlideImage(opened, "photo", rel)
 
+    if config.PICTURE_SOURCE == "drawn":
+        return SlideImage(draw_scene(size, place, symbol), DRAWN_SCENE)
+
     generated = generate_ai_image(scene, size, style)
     if generated is not None:
         return SlideImage(generated, "gemini")
@@ -587,5 +520,5 @@ def get_slide_image(
     if generated is not None:
         return SlideImage(generated, "cloudflare")
 
-    print("Warning: no AI image source succeeded — using the branded fallback background.")
-    return SlideImage(fallback_background(size, pillar), "fallback")
+    print("Note: no AI image available — using the drawn scene.")
+    return SlideImage(draw_scene(size, place, symbol), DRAWN_SCENE)

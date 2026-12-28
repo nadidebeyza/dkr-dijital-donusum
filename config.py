@@ -80,3 +80,6 @@ def duplicate_retries() -> int:
 def cross_channel_lookback() -> int:
     """How many of the other channel's posts count as 'the same content'."""
     return max(0, env_int("CROSS_CHANNEL_LOOKBACK", 10))
+
+# "ai": AI photo first, a drawn scene when none is available. "drawn": always the drawn scenes.
+PICTURE_SOURCE = "ai"
