@@ -1,18 +1,6 @@
 {
   "entries": [
     {
-      "topic_id": "sss-kep-zorunlu-mu",
-      "pillar": "sss",
-      "format": "story",
-      "headline": "Şirketiniz İçin KEP Kullanımı Zorunlu mu?",
-      "headlines": [
-        "Şirketiniz İçin KEP Kullanımı Zorunlu mu?"
-      ],
-      "fingerprint": "sss-kep-zorunlu-mu::şirketiniz için kep kullanımı zorunlu mu",
-      "photos": [],
-      "published_at": "2026-10-25T12:22:47+00:00"
-    },
-    {
       "topic_id": "cta-ekip-basvurusu",
       "pillar": "cta_kampanya",
       "format": "story",
@@ -359,6 +347,18 @@
       "fingerprint": "cta-bugun-basvur::imza bekleyen sözleşmeler masada mı kaldı",
       "photos": [],
       "published_at": "2026-12-28T11:23:17+00:00"
+    },
+    {
+      "topic_id": "eimza-edevlet",
+      "pillar": "eimza_bilgi",
+      "format": "story",
+      "headline": "E-Devlet İşlemlerinizi Evden Çözmek İster misiniz?",
+      "headlines": [
+        "E-Devlet İşlemlerinizi Evden Çözmek İster misiniz?"
+      ],
+      "fingerprint": "eimza-edevlet::e devlet işlemlerinizi evden çözmek ister misiniz",
+      "photos": [],
+      "published_at": "2026-12-28T11:41:56+00:00"
     }
   ]
 }
