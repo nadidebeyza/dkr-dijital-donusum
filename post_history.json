@@ -273,6 +273,21 @@
       "fingerprint": "cta-sirket-kurulumu::yeni şirket kurdunuz mu",
       "photos": [],
       "published_at": "2026-12-28T11:44:45+00:00"
+    },
+    {
+      "topic_id": "kurumsal-uzaktan-kurulum",
+      "pillar": "kurumsal",
+      "format": "single",
+      "headline": "E-İmza Kurulumunda Teknik Desteğe mi İhtiyacınız Var?",
+      "headlines": [
+        "E-İmza Kurulumunda Teknik Desteğe mi İhtiyacınız Var?"
+      ],
+      "fingerprint": "kurumsal-uzaktan-kurulum::e imza kurulumunda teknik desteğe mi ihtiyacınız var",
+      "photos": [],
+      "places": [
+        "haydarpasa"
+      ],
+      "published_at": "2026-12-28T23:50:57+00:00"
     }
   ]
 }
