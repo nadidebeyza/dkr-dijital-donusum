@@ -13,6 +13,7 @@ OUTPUT_DIR = BASE_DIR / "output"
 
 BUSINESS_FACTS_PATH = DATA_DIR / "business_facts.json"
 TOPICS_PATH = DATA_DIR / "topics.json"
+SPECIAL_DAYS_PATH = DATA_DIR / "special_days.json"
 PHOTOS_MANIFEST_PATH = PHOTOS_DIR / "photos.json"
 
 POST_SIZE = (1080, 1350)
@@ -21,8 +22,9 @@ STORY_SIZE = (1080, 1920)
 EDGE_MARGIN_RATIO = 0.04
 HEADLINE_FONT_RATIO = 0.06
 SUBLINE_FONT_RATIO = 0.03
-STORY_SAFE_ZONE_RATIO = 0.12
-HEADLINE_MAX_LINES = 2
+STORY_SAFE_ZONE_RATIO = 0.15
+HEADLINE_MAX_LINES = 3
+SUBLINE_MAX_LINES = 3
 HEADLINE_MAX_WORDS = 8
 
 # Used only for the plain branded fallback background (from the DKR website).
@@ -31,9 +33,12 @@ BRAND_NAVY = (4, 37, 86)
 BRAND_BLUE = (8, 73, 166)
 BRAND_RED = (193, 18, 30)
 BRAND_WHITE = (245, 246, 248)
+FLAG_RED = (227, 10, 23)
 
-LOCAL_HASHTAGS = ("#üsküdar", "#acıbadem", "#kadıköy", "#anadoluyakası")
-SERVICE_HASHTAGS = ("#kep", "#eimza", "#türkkep", "#kayıtlıelektronikposta", "#elektronikimza")
+# Instagram shows at most 5 hashtags per post (since December 2025).
+MAX_HASHTAGS = 5
+LOCAL_HASHTAGS = ("#üsküdar", "#kadıköy", "#acıbadem")
+SERVICE_HASHTAGS = ("#kep", "#eimza")
 
 
 def env(name: str, default: str = "") -> str:

@@ -24,11 +24,13 @@ if sys.platform == "darwin":
     EMOJI_CANDIDATES = [Path("/System/Library/Fonts/Apple Color Emoji.ttc")]
 elif sys.platform.startswith("linux"):
     BOLD_CANDIDATES = [
+        Path("/usr/share/fonts/truetype/open-sans/OpenSans-Bold.ttf"),
         Path("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"),
         Path("/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf"),
         Path("/usr/share/fonts/truetype/liberation2/LiberationSans-Bold.ttf"),
     ]
     REGULAR_CANDIDATES = [
+        Path("/usr/share/fonts/truetype/open-sans/OpenSans-Regular.ttf"),
         Path("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"),
         Path("/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf"),
         Path("/usr/share/fonts/truetype/liberation2/LiberationSans-Regular.ttf"),

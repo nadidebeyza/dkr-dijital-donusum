@@ -31,6 +31,7 @@ def image(tmp_path, monkeypatch):
     monkeypatch.setenv("GITHUB_TOKEN", "test-token")
     monkeypatch.setenv("GITHUB_REPOSITORY", "owner/repo")
     monkeypatch.setattr(image_host.time, "sleep", lambda _: None)
+    monkeypatch.setattr(image_host, "_serves_size", lambda url, size: True)
     path = tmp_path / "final_story.png"
     path.write_bytes(b"png")
     return path
@@ -51,7 +52,7 @@ def test_github_is_the_first_host(image, monkeypatch, branch_exists):
     )
     monkeypatch.setattr(image_host, "_verify_public_image_url", lambda url: True)
 
-    url = image_host.get_public_image_url(image)
+    url = image_host.get_public_image_url(image, (1080, 1920))
 
     assert url == "https://raw.githubusercontent.com/owner/repo/commits-sha/final_story.png"
     kinds = [kind for kind, _ in calls]
@@ -63,11 +64,25 @@ def test_github_failure_falls_back_to_the_next_host(image, monkeypatch):
     monkeypatch.setattr(image_host.requests, "post", lambda url, **kwargs: FakeResponse(403))
     monkeypatch.setattr(image_host, "_upload_to_catbox", lambda path: "https://files.catbox.moe/a.png")
     monkeypatch.setattr(image_host, "_verify_public_image_url", lambda url: True)
-    assert image_host.get_public_image_url(image) == "https://files.catbox.moe/a.png"
+    assert image_host.get_public_image_url(image, (1080, 1920)) == "https://files.catbox.moe/a.png"
 
 
 def test_github_is_skipped_without_a_token(image, monkeypatch):
     monkeypatch.delenv("GITHUB_TOKEN")
     monkeypatch.setattr(image_host, "_upload_to_catbox", lambda path: "https://files.catbox.moe/a.png")
     monkeypatch.setattr(image_host, "_verify_public_image_url", lambda url: True)
-    assert image_host.get_public_image_url(image) == "https://files.catbox.moe/a.png"
+    assert image_host.get_public_image_url(image, (1080, 1920)) == "https://files.catbox.moe/a.png"
+
+
+def test_a_story_file_is_never_accepted_as_a_post(monkeypatch):
+    import io
+
+    from PIL import Image
+
+    buffer = io.BytesIO()
+    Image.new("RGB", (1080, 1920)).save(buffer, format="PNG")
+    response = FakeResponse()
+    response.content = buffer.getvalue()
+    monkeypatch.setattr(image_host.requests, "get", lambda url, **kwargs: response)
+    assert image_host._serves_size("https://example.com/a.png", (1080, 1920))
+    assert not image_host._serves_size("https://example.com/a.png", (1080, 1350))

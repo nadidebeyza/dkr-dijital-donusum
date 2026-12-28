@@ -23,13 +23,17 @@ class SlideText:
     subline: str = ""
     role: Role = "content"
     contact_lines: list[str] = field(default_factory=list)
+    shade: tuple[int, int, int] = config.BRAND_NAVY_DARK
+    accent: bool = True
 
 
 def cover_crop(image: Image.Image, size: tuple[int, int]) -> Image.Image:
     return ImageOps.fit(image.convert("RGB"), size, method=Image.Resampling.LANCZOS, centering=(0.5, 0.45))
 
 
-def apply_bottom_gradient(image: Image.Image, start_y: int, max_alpha: int = 215) -> Image.Image:
+def apply_bottom_gradient(
+    image: Image.Image, start_y: int, max_alpha: int = 225, color: tuple[int, int, int] = config.BRAND_NAVY_DARK
+) -> Image.Image:
     width, height = image.size
     start_y = max(0, min(start_y, height - 1))
     mask = Image.new("L", (1, height), 0)
@@ -38,7 +42,7 @@ def apply_bottom_gradient(image: Image.Image, start_y: int, max_alpha: int = 215
         t = (y - start_y) / span
         mask.putpixel((0, y), int(max_alpha * min(1.0, t * 1.6) ** 1.2))
     mask = mask.resize((width, height))
-    shade = Image.new("RGB", (width, height), config.BRAND_NAVY_DARK)
+    shade = Image.new("RGB", (width, height), color)
     return Image.composite(shade, image, mask)
 
 
@@ -67,21 +71,44 @@ def wrap_text(text: str, font: Font, max_width: int) -> list[str]:
     return lines
 
 
-def fit_headline(text: str, height: int, max_width: int) -> tuple[Font, list[str]]:
-    """Largest font near 6% of height that fits in HEADLINE_MAX_LINES lines."""
-    size = int(height * config.HEADLINE_FONT_RATIO)
-    minimum = int(size * 0.6)
-    while True:
-        font = load_bold_font(size)
+class TextOverflowError(ValueError):
+    """The text cannot be shown in full. Never cut it: ask for a shorter text instead."""
+
+
+def fit_text(text: str, load, size: int, max_width: int, max_lines: int, min_ratio: float) -> tuple[Font, list[str]]:
+    """Largest font at or below size that shows the whole text."""
+    minimum = int(size * min_ratio)
+    while size >= minimum:
+        font = load(size)
         lines = wrap_text(text, font, max_width)
-        fits = len(lines) <= config.HEADLINE_MAX_LINES and all(_text_width(font, l) <= max_width for l in lines)
-        if fits or size <= minimum:
-            return font, lines[: config.HEADLINE_MAX_LINES]
-        size = int(size * 0.93)
+        if len(lines) <= max_lines and all(_text_width(font, line) <= max_width for line in lines):
+            return font, lines
+        size = min(size - 1, int(size * 0.94))
+    raise TextOverflowError(f"text does not fit on the image in full: '{text}'")
+
+
+def fit_headline(text: str, height: int, max_width: int) -> tuple[Font, list[str]]:
+    frame_width = max_width / (1 - 2 * config.EDGE_MARGIN_RATIO)
+    size = int(min(height * config.HEADLINE_FONT_RATIO, frame_width * 0.09))  # A tall story is not wider.
+    return fit_text(text, load_bold_font, size, max_width, config.HEADLINE_MAX_LINES, 0.6)
+
+
+def fit_subline(text: str, height: int, max_width: int) -> tuple[Font, list[str]]:
+    size = int(height * config.SUBLINE_FONT_RATIO)
+    return fit_text(text, load_regular_font, size, max_width, config.SUBLINE_MAX_LINES, 0.75)
+
+
+def check_text_fits(headline: str, subline: str, size: tuple[int, int]) -> None:
+    """Raise TextOverflowError when this frame cannot show both texts in full."""
+    width, height = size
+    max_width = width - 2 * int(width * config.EDGE_MARGIN_RATIO)
+    fit_headline(headline, height, max_width)
+    if subline:
+        fit_subline(subline, height, max_width)
 
 
 def _draw_text(draw: ImageDraw.ImageDraw, xy: tuple[int, int], text: str, font: Font, fill=WHITE) -> None:
-    _, top, _, _ = font.getbbox(text)
+    _, top, _, _ = font.getbbox("ÇĞİŞÖÜgjy")  # One reference for every line keeps the spacing even.
     x, y = xy[0], xy[1] - int(top)
     shadow = max(2, int(getattr(font, "size", 40) * 0.04))
     draw.text((x + shadow, y + shadow), text, font=font, fill=(0, 0, 0))
@@ -98,9 +125,15 @@ def render_slide(background: Image.Image, size: tuple[int, int], text: SlideText
     max_width = width - 2 * margin
 
     head_font, head_lines = fit_headline(text.headline, height, max_width)
-    sub_font = load_regular_font(int(height * config.SUBLINE_FONT_RATIO))
-    sub_lines = wrap_text(text.subline, sub_font, max_width)[:2] if text.subline else []
-    contact_font = load_regular_font(int(height * config.SUBLINE_FONT_RATIO * 0.9))
+    sub_font, sub_lines = load_regular_font(int(height * config.SUBLINE_FONT_RATIO)), []
+    if text.subline:
+        sub_font, sub_lines = fit_subline(text.subline, height, max_width)
+    contact_size = int(height * config.SUBLINE_FONT_RATIO * 0.85)
+    contact_font = load_bold_font(contact_size)
+    for line in text.contact_lines:
+        font, _ = fit_text(line, load_bold_font, contact_size, max_width, 1, 0.4)
+        if font.size < contact_font.size:
+            contact_font = font
 
     head_h = _line_height(head_font)
     head_gap = int(head_h * 0.28)
@@ -117,9 +150,15 @@ def render_slide(background: Image.Image, size: tuple[int, int], text: SlideText
     block_top = safe_bottom - total
 
     image = cover_crop(background, size)
-    image = apply_bottom_gradient(image, block_top - int(height * 0.25))
+    image = apply_bottom_gradient(image, block_top - int(height * 0.25), color=text.shade)
 
     draw = ImageDraw.Draw(image)
+    if text.accent:
+        bar = max(6, int(height * 0.006))
+        bar_y = block_top - int(height * 0.028)
+        draw.rounded_rectangle(
+            [margin, bar_y, margin + int(width * 0.12), bar_y + bar], radius=bar // 2, fill=config.BRAND_RED
+        )
     y = block_top
     for name, block_h in blocks:
         if name == "headline":

@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 import base64
+import io
 import os
 import time
 from pathlib import Path
 from typing import Callable
 
 import requests
+from PIL import Image
 
 BROWSER_USER_AGENT = (
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
@@ -160,7 +162,21 @@ def _upload_to_uguu(file_path: Path) -> str:
     return url
 
 
-def get_public_image_url(file_path: Path) -> str:
+def _serves_size(url: str, size: tuple[int, int]) -> bool:
+    """Last check before publishing: a story file must never go out as a post, or the reverse."""
+    try:
+        response = requests.get(url, headers=REQUEST_HEADERS, timeout=60)
+        response.raise_for_status()
+        actual = Image.open(io.BytesIO(response.content)).size
+    except (requests.RequestException, OSError) as exc:
+        print(f"Could not read the hosted image back ({type(exc).__name__}).")
+        return False
+    if actual != size:
+        print(f"Hosted image is {actual[0]}x{actual[1]}, expected {size[0]}x{size[1]}.")
+    return actual == size
+
+
+def get_public_image_url(file_path: Path, size: tuple[int, int]) -> str:
     """
     Upload and return an Instagram-compatible direct image URL.
 
@@ -168,7 +184,10 @@ def get_public_image_url(file_path: Path) -> str:
     """
     base_url = os.getenv("IMAGE_PUBLIC_BASE_URL", "").rstrip("/")
     if base_url:
-        return f"{base_url}/{file_path.name}"
+        url = f"{base_url}/{file_path.name}"
+        if not _serves_size(url, size):
+            raise RuntimeError(f"{url} does not serve the expected image")
+        return url
 
     uploaders: list[tuple[str, Callable[[Path], str]]] = [
         ("GitHub", _upload_to_github),
@@ -181,10 +200,10 @@ def get_public_image_url(file_path: Path) -> str:
     for name, upload in uploaders:
         try:
             url = upload(file_path)
-            if _verify_public_image_url(url):
+            if _verify_public_image_url(url) and _serves_size(url, size):
                 return url
-            print(f"{name} URL is not a direct image — trying next host...")
-            errors.append(f"{name}: URL does not serve image/* content-type")
+            print(f"{name} does not serve the expected image — trying next host...")
+            errors.append(f"{name}: URL does not serve the expected image")
         except (requests.RequestException, ValueError) as exc:
             errors.append(f"{name}: {exc}")
             print(f"{name} failed — trying next host...")
@@ -192,12 +211,12 @@ def get_public_image_url(file_path: Path) -> str:
     raise RuntimeError("All image hosts failed — " + "; ".join(errors))
 
 
-def get_public_image_urls(file_paths: list[Path]) -> list[str]:
+def get_public_image_urls(file_paths: list[Path], size: tuple[int, int]) -> list[str]:
     """Upload every slide; any single failure aborts so nothing partial is published."""
     urls: list[str] = []
     for index, path in enumerate(file_paths, 1):
         try:
-            urls.append(get_public_image_url(path))
+            urls.append(get_public_image_url(path, size))
         except RuntimeError as exc:
             raise RuntimeError(f"Slide {index}/{len(file_paths)} could not be hosted: {exc}") from exc
     return urls

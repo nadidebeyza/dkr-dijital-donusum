@@ -103,7 +103,7 @@ def test_repeated_middle_slide_is_still_a_duplicate():
 def test_square_only_cloudflare_model_is_replaced():
     from image_gen import CLOUDFLARE_DEFAULT_MODEL, resolve_cloudflare_model
 
-    assert CLOUDFLARE_DEFAULT_MODEL.endswith("flux-2-dev")
+    assert CLOUDFLARE_DEFAULT_MODEL.endswith("flux-2-klein-9b")
     assert resolve_cloudflare_model("@cf/black-forest-labs/flux-1-schnell") == CLOUDFLARE_DEFAULT_MODEL
     assert resolve_cloudflare_model("@cf/black-forest-labs/flux-2-klein-4b") == CLOUDFLARE_DEFAULT_MODEL
     assert resolve_cloudflare_model("") == CLOUDFLARE_DEFAULT_MODEL
@@ -254,7 +254,7 @@ def test_normalize_plan_forces_story_and_carousel_rules():
     assert story.format == "story" and len(story.slides) == 1 and story.pillar == "kep_bilgi"
 
     carousel = normalize_plan(data, "post")
-    assert carousel.format == "carousel" and len(carousel.slides) == 10
+    assert carousel.format == "carousel" and len(carousel.slides) == 5
     assert carousel.slides[-1].headline == "Başvuru İçin Bize Ulaşın"
     assert carousel.hashtags == ["#kep", "#eimza"]
 

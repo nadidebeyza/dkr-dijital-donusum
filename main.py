@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import argparse
 import sys
+from datetime import date
 from pathlib import Path
 from typing import Literal
 
@@ -19,7 +20,8 @@ import canvas
 import config
 from content_history import load_history, other_kind, photo_usage_counts, photos_used_by, record_published
 from gemini_client import ContentPlan, generate_plan, offline_plan, plan_summary, topics_by_id
-from image_gen import SlideImage, aspect_matches, get_slide_image
+from image_gen import SlideImage, aspect_matches, drawn_background, get_slide_image
+from special_days import special_plan, today_in_turkey, warn_if_dates_missing
 
 Kind = Literal["story", "post"]
 
@@ -38,6 +40,12 @@ def build_parser(description: str = "Generate and publish the daily DKR Instagra
         default=None,
         help="Force the post format (default: chosen by the plan)",
     )
+    parser.add_argument(
+        "--date",
+        type=lambda value: date.fromisoformat(value) if value else None,
+        default=None,
+        help="Preview another day, e.g. 2027-10-29 (only with --dry-run)",
+    )
     return parser
 
 
@@ -46,6 +54,9 @@ def contact_lines() -> list[str]:
 
 
 def compose_caption(plan: ContentPlan) -> str:
+    if not plan.show_contact:
+        return "\n\n".join((plan.caption.strip(), " ".join(plan.hashtags[: config.MAX_HASHTAGS])))
+
     footer = [
         ("📍", config.env("BUSINESS_ADDRESS")),
         ("📞", config.env("BUSINESS_PHONE")),
@@ -58,7 +69,10 @@ def compose_caption(plan: ContentPlan) -> str:
     if missing:
         print("Warning: caption footer is missing " + ", ".join(missing))
 
-    hashtags = list(dict.fromkeys([*config.LOCAL_HASHTAGS, *plan.hashtags, *config.SERVICE_HASHTAGS]))[:30]
+    # Two topic tags, the two services, then the neighbourhood.
+    topic_tags = [tag for tag in plan.hashtags if tag not in config.SERVICE_HASHTAGS][:2]
+    hashtags = list(dict.fromkeys([*topic_tags, *config.SERVICE_HASHTAGS, *config.LOCAL_HASHTAGS]))
+    hashtags = hashtags[: config.MAX_HASHTAGS]
     parts = [plan.caption.strip()]
     footer_text = "\n".join(f"{icon} {value}" for icon, value in footer if value)
     if footer_text:
@@ -75,8 +89,18 @@ def print_plan(plan: ContentPlan, caption: str | None, paths: list[Path]) -> Non
         print(f"\nCaption:\n{caption}\n")
 
 
-def obtain_plan(kind: Kind, *, dry_run: bool, model: str | None, requested_format=None) -> ContentPlan:
+def obtain_plan(
+    kind: Kind, *, dry_run: bool, model: str | None, requested_format=None, day: date | None = None
+) -> ContentPlan:
+    if day is not None and not dry_run:
+        raise ValueError("--date is only for previews; use it with --dry-run.")
     history = load_history(kind)
+    day = day or today_in_turkey()
+    warn_if_dates_missing(day)
+    greeting = special_plan(kind, day, history)
+    if greeting is not None:
+        print(f"Special day: {greeting.topic_id}")
+        return greeting
     if dry_run and not config.env("GEMINI_API_KEY"):
         print("Note: GEMINI_API_KEY is not set — dry run uses an offline plan from topics.json.")
         return offline_plan(kind, requested_format=requested_format, history=history)
@@ -109,7 +133,9 @@ def render_plan(plan: ContentPlan, kind: Kind, out_dir: Path) -> tuple[list[Path
 
     for index, slide in enumerate(plan.slides):
         if kind == "story":
-            text = canvas.SlideText(slide.headline, slide.subline, role="story")
+            # A story has no caption, so the way to reach us must be on the image.
+            contact = ["Bilgi için DM'den yazın", *contact_lines()] if plan.show_contact else []
+            text = canvas.SlideText(slide.headline, slide.subline, role="story", contact_lines=contact)
         elif plan.format == "carousel" and index == last:
             text = canvas.SlideText(slide.headline, "", role="cta", contact_lines=contact_lines())
         else:
@@ -117,15 +143,20 @@ def render_plan(plan: ContentPlan, kind: Kind, out_dir: Path) -> tuple[list[Path
                 slide.headline, slide.subline, role="cover" if index == 0 else "content"
             )
 
-        source = get_slide_image(
-            scene=slide.image_prompt or topic.get("description", ""),
-            photo_tags=tags,
-            pillar=plan.pillar,
-            size=size,
-            usage=usage,
-            exclude=used | blocked,
-            visual=slide.visual,
-        )
+        if slide.background:
+            text.accent = False
+            text.shade = (90, 0, 8) if slide.background == "flag" else (8, 8, 10)
+            source = SlideImage(drawn_background(slide.background, size), "drawn")
+        else:
+            source = get_slide_image(
+                scene=slide.image_prompt or topic.get("description", ""),
+                photo_tags=tags,
+                pillar=plan.pillar,
+                size=size,
+                usage=usage,
+                exclude=used | blocked,
+                visual=slide.visual,
+            )
         if source.photo:
             used.add(source.photo)
         if source.source == "fallback" and last_real is not None and aspect_matches(last_real, size):
@@ -146,9 +177,11 @@ def render_plan(plan: ContentPlan, kind: Kind, out_dir: Path) -> tuple[list[Path
     return paths, sorted(used)
 
 
-def run_post_pipeline(*, dry_run: bool = False, model: str | None = None, requested_format=None) -> None:
+def run_post_pipeline(
+    *, dry_run: bool = False, model: str | None = None, requested_format=None, day: date | None = None
+) -> None:
     preflight(dry_run)
-    plan = obtain_plan("post", dry_run=dry_run, model=model, requested_format=requested_format)
+    plan = obtain_plan("post", dry_run=dry_run, model=model, requested_format=requested_format, day=day)
     caption = compose_caption(plan)
     out_dir = config.OUTPUT_DIR if dry_run else config.BASE_DIR
     paths, photos = render_plan(plan, "post", out_dir)
@@ -161,7 +194,7 @@ def run_post_pipeline(*, dry_run: bool = False, model: str | None = None, reques
     from image_host import get_public_image_urls
     from instagram_client import InstagramClient
 
-    urls = get_public_image_urls(paths)
+    urls = get_public_image_urls(paths, config.POST_SIZE)
     client = InstagramClient()
     if plan.format == "carousel":
         media_id = client.publish_carousel(urls, caption)
@@ -175,7 +208,7 @@ def main(argv: list[str] | None = None) -> int:
     load_dotenv()
     args = build_parser().parse_args(argv)
     try:
-        run_post_pipeline(dry_run=args.dry_run, model=args.model, requested_format=args.format)
+        run_post_pipeline(dry_run=args.dry_run, model=args.model, requested_format=args.format, day=args.date)
         return 0
     except EnvironmentError as exc:
         print(f"Error: {exc}", file=sys.stderr)

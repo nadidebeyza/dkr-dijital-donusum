@@ -244,8 +244,10 @@ def generate_ai_image(scene: str, size: tuple[int, int], visual: str | None = No
         return None
 
 
-# Full FLUX.2 model: native width/height and a full step count. Klein 4B is a 4-step draft.
-CLOUDFLARE_DEFAULT_MODEL = "@cf/black-forest-labs/flux-2-dev"
+# Free quota: 10,000 neurons a day. One image costs about 1,500 neurons with klein-9b, 200 with klein-4b,
+# and 5,000-7,500 with flux-2-dev, which cannot cover a story and a carousel on the same day.
+CLOUDFLARE_DEFAULT_MODEL = "@cf/black-forest-labs/flux-2-klein-9b"
+CLOUDFLARE_BACKUP_MODEL = "@cf/black-forest-labs/flux-2-klein-4b"
 FLUX2_DEV_STEPS = 25
 _DRAFT_MODELS = ("flux-1-schnell", "flux-2-klein-4b")
 CLOUDFLARE_PROMPT_LIMIT = 2048
@@ -254,7 +256,7 @@ CLOUDFLARE_RETRY_SECONDS = 6
 
 
 def resolve_cloudflare_model(configured: str) -> str:
-    """Keep a full-detail model. Draft or square-only settings use FLUX.2 dev."""
+    """Replace draft or square-only settings with the default model."""
     model = configured.strip() or CLOUDFLARE_DEFAULT_MODEL
     if any(marker in model.lower() for marker in _DRAFT_MODELS):
         print(
@@ -265,6 +267,12 @@ def resolve_cloudflare_model(configured: str) -> str:
     return model
 
 
+def _is_permanent_cloudflare_error(error: str) -> bool:
+    """Asking the same model again cannot fix a rejected input or a used-up daily quota."""
+    lowered = error.lower()
+    return any(marker in lowered for marker in ("bad input", "neurons", "allocation", "authentication", "no such model"))
+
+
 def generate_cloudflare_image(
     scene: str, size: tuple[int, int], visual: str | None = None
 ) -> Image.Image | None:
@@ -273,17 +281,22 @@ def generate_cloudflare_image(
     token = config.env("CLOUDFLARE_API_TOKEN")
     if not account or not token:
         return None
-    model = resolve_cloudflare_model(config.env("CLOUDFLARE_IMAGE_MODEL", CLOUDFLARE_DEFAULT_MODEL))
+    preferred = resolve_cloudflare_model(config.env("CLOUDFLARE_IMAGE_MODEL", CLOUDFLARE_DEFAULT_MODEL))
     prompt = build_image_prompt(scene, visual, size)[:CLOUDFLARE_PROMPT_LIMIT]
     width, height = generation_size(size)
-    for attempt in range(1, CLOUDFLARE_ATTEMPTS + 1):
-        image, error = _cloudflare_request(account, token, model, prompt, width, height)
-        if image is None:
-            print(f"Warning: Cloudflare image attempt {attempt}/{CLOUDFLARE_ATTEMPTS} failed — {error}")
+    for model in dict.fromkeys((preferred, CLOUDFLARE_BACKUP_MODEL)):
+        for attempt in range(1, CLOUDFLARE_ATTEMPTS + 1):
+            image, error = _cloudflare_request(account, token, model, prompt, width, height)
+            if image is not None:
+                accepted = accept_frame(image, size, "Cloudflare")
+                if accepted is not None:
+                    return accepted
+                break
+            print(f"Warning: Cloudflare {model} attempt {attempt}/{CLOUDFLARE_ATTEMPTS} failed — {error}")
+            if _is_permanent_cloudflare_error(error):
+                break
             if attempt < CLOUDFLARE_ATTEMPTS:
                 time.sleep(CLOUDFLARE_RETRY_SECONDS * attempt)
-            continue
-        return accept_frame(image, size, "Cloudflare")
     return None
 
 
@@ -415,8 +428,11 @@ def fallback_background(size: tuple[int, int], pillar: str = "") -> Image.Image:
     glow = glow.filter(ImageFilter.GaussianBlur(width * 0.12))
     image = Image.composite(Image.new("RGB", size, config.BRAND_BLUE), image, glow)
 
+    if pillar == "ozel_gun":
+        return image  # A greeting needs no service icon.
+
     draw = ImageDraw.Draw(image)
-    cx, cy = width / 2, height * 0.38
+    cx, cy = width / 2, height * (0.27 if height / width > 1.5 else 0.33)
     radius = width * 0.2
     stroke = max(6, int(width * 0.012))
     draw.ellipse([cx - radius, cy - radius, cx + radius, cy + radius], outline=config.BRAND_WHITE, width=stroke)
@@ -426,6 +442,49 @@ def fallback_background(size: tuple[int, int], pillar: str = "") -> Image.Image:
         start=110, end=200, fill=config.BRAND_RED, width=stroke,
     )
     return image
+
+
+def _crescent_star_mask(size: tuple[int, int], flag_height: float, center: tuple[float, float]) -> Image.Image:
+    """Crescent and star in the proportions of the Turkish Flag Law. Image models often draw them wrong."""
+    scale = 2
+    mask = Image.new("L", (size[0] * scale, size[1] * scale), 0)
+    draw = ImageDraw.Draw(mask)
+    g = flag_height * scale
+    outer_r, inner_r, star_r = g * 0.25, g * 0.2, g * 0.125
+    star_dx = 0.0625 * g - inner_r + g / 3 + star_r  # From the outer circle's centre.
+    span_left, span_right = -outer_r, star_dx + star_r
+    cx = center[0] * scale - (span_left + span_right) / 2
+    cy = center[1] * scale
+
+    def circle(x: float, r: float, fill: int) -> None:
+        draw.ellipse([x - r, cy - r, x + r, cy + r], fill=fill)
+
+    circle(cx, outer_r, 255)
+    circle(cx + 0.0625 * g, inner_r, 0)
+    points = []
+    for i in range(10):
+        radius = star_r if i % 2 == 0 else star_r * 0.381966
+        angle = math.pi + i * math.pi / 5  # One point faces the crescent.
+        points.append((cx + star_dx + radius * math.cos(angle), cy + radius * math.sin(angle)))
+    draw.polygon(points, fill=255)
+    return mask.resize(size, Image.Resampling.LANCZOS)
+
+
+def drawn_background(name: str, size: tuple[int, int]) -> Image.Image:
+    """'flag': red with the crescent and star. 'dark': a sober version for days of remembrance."""
+    if name not in ("flag", "dark"):
+        raise ValueError(f"unknown drawn background '{name}'")
+    width, height = size
+    flag = name == "flag"
+    top, bottom = (config.FLAG_RED, (170, 5, 16)) if flag else ((46, 48, 54), (14, 15, 18))
+    image = Image.new("RGB", size)
+    draw = ImageDraw.Draw(image)
+    for y in range(height):
+        draw.line([(0, y), (width, y)], fill=_lerp(top, bottom, y / height))
+    mask = _crescent_star_mask(size, width * 0.95, (width / 2, height * 0.36))
+    if not flag:
+        mask = mask.point(lambda value: int(value * 0.55))
+    return Image.composite(Image.new("RGB", size, (255, 255, 255)), image, mask)
 
 
 def _draw_icon(draw: ImageDraw.ImageDraw, pillar: str, cx: float, cy: float, s: float, w: int) -> None:
