@@ -1,18 +1,6 @@
 {
   "entries": [
     {
-      "topic_id": "konum-yetkili-merkez",
-      "pillar": "konum_guven",
-      "format": "story",
-      "headline": "Acıbadem'de Yetkili TÜRKKEP Başvuru Merkezi",
-      "headlines": [
-        "Acıbadem'de Yetkili TÜRKKEP Başvuru Merkezi"
-      ],
-      "fingerprint": "konum-yetkili-merkez::acıbadem de yetkili türkkep başvuru merkezi",
-      "photos": [],
-      "published_at": "2026-10-30T13:53:07+00:00"
-    },
-    {
       "topic_id": "kep-vs-eposta",
       "pillar": "kep_bilgi",
       "format": "story",
@@ -362,6 +350,21 @@
         "kiz-kulesi"
       ],
       "published_at": "2026-12-28T11:57:57+00:00"
+    },
+    {
+      "topic_id": "cta-ekip-basvurusu",
+      "pillar": "cta_kampanya",
+      "format": "story",
+      "headline": "Ekibinizin Evrak Süreçlerini Kolayca Yönetin",
+      "headlines": [
+        "Ekibinizin Evrak Süreçlerini Kolayca Yönetin"
+      ],
+      "fingerprint": "cta-ekip-basvurusu::ekibinizin evrak süreçlerini kolayca yönetin",
+      "photos": [],
+      "places": [
+        "kuzguncuk"
+      ],
+      "published_at": "2026-12-29T15:49:26+00:00"
     }
   ]
 }
