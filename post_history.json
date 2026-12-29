@@ -288,6 +288,21 @@
         "haydarpasa"
       ],
       "published_at": "2026-12-28T23:50:57+00:00"
+    },
+    {
+      "topic_id": "sss-uzaktan-nasil",
+      "pillar": "sss",
+      "format": "single",
+      "headline": "Uzaktan Başvuru İşlemleri Nasıl Yürütülüyor?",
+      "headlines": [
+        "Uzaktan Başvuru İşlemleri Nasıl Yürütülüyor?"
+      ],
+      "fingerprint": "sss-uzaktan-nasil::uzaktan başvuru işlemleri nasıl yürütülüyor",
+      "photos": [],
+      "places": [
+        "kadikoy-iskele"
+      ],
+      "published_at": "2026-12-29T21:14:44+00:00"
     }
   ]
 }
