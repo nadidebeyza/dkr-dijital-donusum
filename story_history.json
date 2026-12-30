@@ -1,18 +1,6 @@
 {
   "entries": [
     {
-      "topic_id": "kep-vs-eposta",
-      "pillar": "kep_bilgi",
-      "format": "story",
-      "headline": "KEP ile Standart E-Posta Arasındaki Fark",
-      "headlines": [
-        "KEP ile Standart E-Posta Arasındaki Fark"
-      ],
-      "fingerprint": "kep-vs-eposta::kep ile standart e posta arasındaki fark",
-      "photos": [],
-      "published_at": "2026-10-31T13:22:39+00:00"
-    },
-    {
       "topic_id": "sss-eimza-yerine-kep",
       "pillar": "sss",
       "format": "story",
@@ -365,6 +353,21 @@
         "kuzguncuk"
       ],
       "published_at": "2026-12-29T15:49:26+00:00"
+    },
+    {
+      "topic_id": "konum-kadikoy",
+      "pillar": "konum_guven",
+      "format": "story",
+      "headline": "Kadıköy'de E-İmza Yenileme Zamanı Geldi mi?",
+      "headlines": [
+        "Kadıköy'de E-İmza Yenileme Zamanı Geldi mi?"
+      ],
+      "fingerprint": "konum-kadikoy::kadıköy de e imza yenileme zamanı geldi mi",
+      "photos": [],
+      "places": [
+        "bogaz-koprusu"
+      ],
+      "published_at": "2026-12-30T15:15:32+00:00"
     }
   ]
 }
