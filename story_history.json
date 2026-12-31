@@ -1,18 +1,6 @@
 {
   "entries": [
     {
-      "topic_id": "sss-eimza-yerine-kep",
-      "pillar": "sss",
-      "format": "story",
-      "headline": "E-İmza Yerine KEP Kullanılır mı?",
-      "headlines": [
-        "E-İmza Yerine KEP Kullanılır mı?"
-      ],
-      "fingerprint": "sss-eimza-yerine-kep::e imza yerine kep kullanılır mı",
-      "photos": [],
-      "published_at": "2026-11-01T14:06:48+00:00"
-    },
-    {
       "topic_id": "basvuru-evrak-kontrolu",
       "pillar": "basvuru_sureci",
       "format": "story",
@@ -368,6 +356,21 @@
         "bogaz-koprusu"
       ],
       "published_at": "2026-12-30T15:15:32+00:00"
+    },
+    {
+      "topic_id": "kurumsal-muhasebeciler",
+      "pillar": "kurumsal",
+      "format": "story",
+      "headline": "Mükelleflerinizin KEP ve E-İmza Süreçleri Yetişiyor mu?",
+      "headlines": [
+        "Mükelleflerinizin KEP ve E-İmza Süreçleri Yetişiyor mu?"
+      ],
+      "fingerprint": "kurumsal-muhasebeciler::mükelleflerinizin kep ve e imza süreçleri yetişiyor mu",
+      "photos": [],
+      "places": [
+        "camlica"
+      ],
+      "published_at": "2026-12-31T15:20:30+00:00"
     }
   ]
 }
