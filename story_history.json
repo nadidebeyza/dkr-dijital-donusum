@@ -1,18 +1,6 @@
 {
   "entries": [
     {
-      "topic_id": "basvuru-evrak-kontrolu",
-      "pillar": "basvuru_sureci",
-      "format": "story",
-      "headline": "Başvurularda Uzman Ekip ile Evrak Kontrolü",
-      "headlines": [
-        "Başvurularda Uzman Ekip ile Evrak Kontrolü"
-      ],
-      "fingerprint": "basvuru-evrak-kontrolu::başvurularda uzman ekip ile evrak kontrolü",
-      "photos": [],
-      "published_at": "2026-11-02T17:00:01+00:00"
-    },
-    {
       "topic_id": "kurumsal-uzaktan-kurulum",
       "pillar": "kurumsal",
       "format": "story",
@@ -371,6 +359,19 @@
         "camlica"
       ],
       "published_at": "2026-12-31T15:20:30+00:00"
+    },
+    {
+      "topic_id": "ozel-yilbasi-2027",
+      "pillar": "ozel_gun",
+      "format": "story",
+      "headline": "Yeni Yılınız Kutlu Olsun",
+      "headlines": [
+        "Yeni Yılınız Kutlu Olsun"
+      ],
+      "fingerprint": "ozel-yilbasi-2027::yeni yılınız kutlu olsun",
+      "photos": [],
+      "places": [],
+      "published_at": "2027-01-01T15:51:29+00:00"
     }
   ]
 }
