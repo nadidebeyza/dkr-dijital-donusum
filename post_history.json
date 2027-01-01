@@ -341,6 +341,21 @@
         "haydarpasa"
       ],
       "published_at": "2026-12-31T20:58:09+00:00"
+    },
+    {
+      "topic_id": "basvuru-evrak-kontrolu",
+      "pillar": "basvuru_sureci",
+      "format": "single",
+      "headline": "Eksik Evrak Yüzünden Başvurunuz Gecikmesin",
+      "headlines": [
+        "Eksik Evrak Yüzünden Başvurunuz Gecikmesin"
+      ],
+      "fingerprint": "basvuru-evrak-kontrolu::eksik evrak yüzünden başvurunuz gecikmesin",
+      "photos": [],
+      "places": [
+        "kuzguncuk"
+      ],
+      "published_at": "2027-01-01T21:21:15+00:00"
     }
   ]
 }
