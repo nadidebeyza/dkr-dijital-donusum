@@ -1,18 +1,6 @@
 {
   "entries": [
     {
-      "topic_id": "kurumsal-uzaktan-kurulum",
-      "pillar": "kurumsal",
-      "format": "story",
-      "headline": "Uzaktan Kurulum Desteği ile Hızlı Çözüm",
-      "headlines": [
-        "Uzaktan Kurulum Desteği ile Hızlı Çözüm"
-      ],
-      "fingerprint": "kurumsal-uzaktan-kurulum::uzaktan kurulum desteği ile hızlı çözüm",
-      "photos": [],
-      "published_at": "2026-11-04T15:11:00+00:00"
-    },
-    {
       "topic_id": "kep-maliyet-tasarrufu",
       "pillar": "kep_bilgi",
       "format": "story",
@@ -372,6 +360,21 @@
       "photos": [],
       "places": [],
       "published_at": "2027-01-01T15:51:29+00:00"
+    },
+    {
+      "topic_id": "kep-vs-eposta",
+      "pillar": "kep_bilgi",
+      "format": "story",
+      "headline": "Gönderdiğiniz E-Posta Mahkemede Yeterli mi?",
+      "headlines": [
+        "Gönderdiğiniz E-Posta Mahkemede Yeterli mi?"
+      ],
+      "fingerprint": "kep-vs-eposta::gönderdiğiniz e posta mahkemede yeterli mi",
+      "photos": [],
+      "places": [
+        "kadikoy-iskele"
+      ],
+      "published_at": "2027-01-02T14:32:59+00:00"
     }
   ]
 }
